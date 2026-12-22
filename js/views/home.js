@@ -98,6 +98,7 @@ window.Aura.Views.Home = (function () {
               <div class="row-wrap" style="padding-top:4px;">
                 <button class="hero-pill-btn" data-nav="fitness" data-sub="nutrition">Bữa ăn & Đi chợ</button>
                 <button class="hero-pill-btn" data-nav="fitness" data-sub="wellness">Thư giãn & Thở</button>
+                <button class="hero-pill-btn" data-paste-health="1">Dán Apple Health</button>
                 <button class="hero-pill-btn solid" data-open-assistant="1">✦ Hỏi Aura</button>
               </div>
             </div>

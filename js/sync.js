@@ -9,50 +9,63 @@
 window.Aura = window.Aura || {};
 
 window.Aura.Sync = (function () {
-  // ---- STEP 8.3a: Apple Shortcuts / Health URL Parameter Bridge ----
-  // Lets an iPhone Apple Shortcut read Apple Health and open:
-  // http://<aura-url>/?sync_steps=8400&sync_sleep=7.4&sync_water=2.6&sync_weight=94.6&sync_activity=38
-  function ingestHealthUrlParams() {
-    const params = new URLSearchParams(window.location.search);
+  // ---- STEP 8.3a: Số liệu từ Apple Shortcuts (dán văn bản hoặc link ?sync_steps=...) ----
+
+  // Phím tắt xuất số theo ngôn ngữ máy: "8.432" (vi) = 8432 bước, "7,5" = 7.5 giờ
+  function parseLocaleNumber(raw, isCount) {
+    const t = raw.replace(/[.,]+$/, '');
+    const lastSep = Math.max(t.lastIndexOf('.'), t.lastIndexOf(','));
+    if (lastSep < 0) return Number(t);
+    const mixed = t.includes('.') && t.includes(',');
+    const grouped = /^\d{1,3}([.,]\d{3})+$/.test(t) && !mixed;
+    const repeated = t.split(/[.,]/).length > 2 && !mixed;
+    if ((isCount && grouped) || repeated) return Number(t.replace(/[.,]/g, ''));
+    return Number(`${t.slice(0, lastSep).replace(/[.,]/g, '')}.${t.slice(lastSep + 1)}`);
+  }
+
+  const HEALTH_FIELDS = {
+    steps:    { min: 1, max: 100000, digits: 0, label: (v) => `${v.toLocaleString('vi-VN')} bước` },
+    sleep:    { min: 0.1, max: 24, digits: 1, label: (v) => `${v} giờ ngủ` },
+    water:    { min: 0.01, max: 15, digits: 2, label: (v) => `${v}L nước` },
+    weight:   { min: 40, max: 300, digits: 1, label: (v) => `${v}kg` },
+    activity: { min: 1, max: 1440, digits: 0, label: (v) => `${v} phút vận động` }
+  };
+
+  // Trả về { patch, date, labels }; bỏ qua số 0 / ngoài khoảng hợp lý để không ghi đè số đúng
+  function parseHealthText(text) {
+    const src = String(text || '').slice(0, 2000);
     const patch = {};
-    const syncedFields = [];
+    const re = /(?:^|[^a-z])(?:sync_)?(steps|sleep|water|weight|activity)\s*[=:]\s*(\d[\d.,]*)/gi;
+    let m;
+    while ((m = re.exec(src)) !== null) {
+      const name = m[1].toLowerCase();
+      const f = HEALTH_FIELDS[name];
+      const v = parseLocaleNumber(m[2], f.digits === 0);
+      if (!(v >= f.min && v <= f.max)) continue;
+      patch[name] = Number(v.toFixed(f.digits));
+    }
+    const today = window.Aura.Storage.getTodayKey();
+    const d = src.match(/(?:^|[^a-z])date\s*[=:]\s*(\d{4}-\d{2}-\d{2})/i);
+    const date = d && d[1] <= today ? d[1] : today;
+    return { patch, date, labels: Object.keys(patch).map((k) => HEALTH_FIELDS[k].label(patch[k])) };
+  }
 
-    if (params.has('sync_steps')) {
-      const v = parseInt(params.get('sync_steps'), 10);
-      if (!isNaN(v) && v >= 0) { patch.steps = v; syncedFields.push(`${v.toLocaleString('vi-VN')} bước`); }
-    }
-    if (params.has('sync_sleep')) {
-      const v = parseFloat(params.get('sync_sleep'));
-      if (!isNaN(v) && v >= 0) { patch.sleep = Math.round(v * 10) / 10; syncedFields.push(`${patch.sleep}g ngủ`); }
-    }
-    if (params.has('sync_water')) {
-      const v = parseFloat(params.get('sync_water'));
-      if (!isNaN(v) && v >= 0) { patch.water = Math.round(v * 100) / 100; syncedFields.push(`${patch.water}L nước`); }
-    }
-    if (params.has('sync_weight')) {
-      const v = parseFloat(params.get('sync_weight'));
-      if (!isNaN(v) && v >= 40 && v <= 300) { patch.weight = Math.round(v * 10) / 10; syncedFields.push(`${patch.weight}kg`); }
-    }
-    if (params.has('sync_activity')) {
-      const v = parseInt(params.get('sync_activity'), 10);
-      if (!isNaN(v) && v >= 0) { patch.activity = v; syncedFields.push(`${v}p vận động`); }
-    }
+  function applyHealthText(text) {
+    const { patch, date, labels } = parseHealthText(text);
+    if (!labels.length) return null;
+    const S = window.Aura.Storage;
+    if (!S.updateDayLogs({ [date]: patch })) return null;
+    const summary = labels.join(' · ') + (date === S.getTodayKey() ? '' : ` (${date})`);
+    S.set('lastHealthSync', { source: 'Apple Health', at: new Date().toLocaleString('vi-VN'), summary });
+    return summary;
+  }
 
-    if (syncedFields.length > 0) {
-      const S = window.Aura.Storage;
-      S.updateDayLog(patch);
-      S.set('lastHealthSync', {
-        source: 'Apple Health / Shortcuts',
-        at: new Date().toLocaleString('vi-VN'),
-        summary: syncedFields.join(' · ')
-      });
-      // Clean URL without reloading
-      if (window.history && window.history.replaceState) {
-        window.history.replaceState({}, document.title, window.location.pathname);
-      }
-      return syncedFields.join(' · ');
-    }
-    return null;
+  // Link kèm tham số vẫn dùng được khi mở Aura trong chính trình duyệt đó
+  function ingestHealthUrlParams() {
+    if (!/[?&]sync_/.test(window.location.search)) return null;
+    const summary = applyHealthText(window.location.search);
+    window.history.replaceState({}, document.title, window.location.pathname);
+    return summary;
   }
 
   // ---- STEP 8.3b: Smartwatch CSV / Apple Health XML File Importer ----
@@ -257,6 +270,8 @@ window.Aura.Sync = (function () {
 
   return {
     ingestHealthUrlParams,
+    parseHealthText,
+    applyHealthText,
     importHealthFileText,
     encryptExport,
     decryptImport,

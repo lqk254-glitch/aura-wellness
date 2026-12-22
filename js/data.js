@@ -195,6 +195,7 @@ window.Aura.Data = (function () {
       let duration = Math.min(item.duration, freeTimeMins);
       let note = item.focus;
       let adjustedTitle = item.title;
+      let exercises = item.exercises;
 
       if (feeling === 'tired') {
         duration = Math.max(15, Math.round(duration * 0.65));
@@ -207,13 +208,14 @@ window.Aura.Data = (function () {
         note = 'Ưu tiên phục hồi — giãn cơ & đi bộ thả lỏng';
         if (item.intensity === 'Moderate-High') {
           adjustedTitle = 'Giãn cơ mở khớp + Kích hoạt dây kháng lực nhẹ';
+          exercises = ['ex_mobility_flow', 'ex_band_pullapart'];
         }
       } else if (feeling === 'energized') {
         duration = Math.min(freeTimeMins + 5, item.duration + 5);
         note = 'Năng lượng cao — có thể thêm 1 hiệp hoặc đi bộ nhanh hơn';
       }
 
-      return { ...item, duration, note, adjustedTitle };
+      return { ...item, duration, note, adjustedTitle, exercises };
     });
   }
 

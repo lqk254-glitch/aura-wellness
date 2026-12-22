@@ -159,6 +159,11 @@ window.Aura.Storage = (function () {
 
     lastHealthSync: null,
 
+    // Lịch sử buổi tập: [{ date, title, minutes, exercises: [{ id, sets: [{ kg, reps }] }] }]
+    workoutLogs: [],
+    // Buổi tập đang dở trong ngày (null nếu không có)
+    activeSession: null,
+
     cloudSettings: {
       token: '',
       gistId: '',
@@ -452,6 +457,15 @@ window.Aura.Storage = (function () {
     return out;
   }
 
+  const validWorkout = (w) => isObj(w) && /^\d{4}-\d{2}-\d{2}$/.test(w.date) && Array.isArray(w.exercises);
+  const cleanWorkout = (w) => ({
+    ...w,
+    exercises: w.exercises.filter((e) => isObj(e) && Array.isArray(e.sets)).map((e) => ({
+      id: String(e.id),
+      sets: e.sets.filter(isObj).map((s) => ({ kg: Number(s.kg) || null, reps: Number(s.reps) || null }))
+    }))
+  });
+
   // Nhập toàn bộ hoặc không gì cả: file sai / bộ nhớ đầy thì khôi phục nguyên trạng
   function importAll(obj) {
     if (!isObj(obj)) return false;
@@ -470,9 +484,10 @@ window.Aura.Storage = (function () {
         });
       } else if (k in DEFAULTS) {
         const def = DEFAULTS[k];
+        if (k === 'activeSession') continue;
         if (Array.isArray(def)) {
           if (!Array.isArray(v)) return false;
-          next[k] = v;
+          next[k] = k === 'workoutLogs' ? v.filter(validWorkout).map(cleanWorkout) : v;
         } else if (isObj(def)) {
           if (!isObj(v)) return false;
           next[k] = coerceNumbers(def, { ...def, ...v });

@@ -4,7 +4,7 @@ This repository contains **Aura**, a personal Health, Fitness, Style & Wellness 
 
 - **Live Production URL:** https://aura-khanh.vercel.app
 - **Repository:** https://github.com/lqk254-glitch/aura-wellness
-- **Current Version:** `v1.7.0` (Phases 1–3 complete)
+- **Current Version:** `v1.8.0` (Phases 1–3 complete)
 - **Language:** Vietnamese (`vi-VN`), warm, encouraging, concise copy with accurate Vietnamese diacritics.
 
 ---
@@ -18,12 +18,12 @@ Aura is intentionally a **zero-dependency Vanilla HTML5 / CSS3 / ES6+ JavaScript
 - `css/components.css` — All UI components (Oura Hero Ring, Apple Health mini rings, 4-tile feeling check-in grid, Apple Weather sage glass card, outfit detail rows, horizontal gradient 7-day bar chart, circular botanical monogram crest, floating-label `.field-box`, modals, toasts).
 - `js/storage.js` — `localStorage` persistence under `aura_v1_*` keys, safe defaults, data migration, habit streak, 14-day history helpers.
 - `js/weather.js` — Live Vietnam weather via Open-Meteo (7 cities) + offline fallback.
-- `js/sync.js` — Apple Health Shortcuts URL bridge (`?sync_steps=...`), CSV/XML importer, Web Crypto `AES-256-GCM` encrypted vault & optional private GitHub Gist sync.
+- `js/sync.js` — Apple Health Shortcuts text paste + URL bridge (`?sync_steps=...`; iOS isolates Safari storage from the installed PWA, so paste is the primary path), CSV/XML importer, Web Crypto `AES-256-GCM` encrypted vault & optional private GitHub Gist sync.
 - `js/data.js` — Exercise library (home equipment + outdoor), Vietnam outfit recommendations, hairstyle recommendations, Vietnamese meals & encouragement quotes.
 - `js/plan.js` — Adaptive daily plan generator (adjusts intensity based on sleep + feeling check-in).
 - `js/app.js` — 5-tab SPA router (`home`, `fitness`, `style`, `progress`, `profile`), modal lifecycle (`openModal` / `closeModal` with cleanup callback), toast notifications, theme toggle, Service Worker registration.
-- `js/views/*.js` — Screen modules (`home.js`, `fitness.js`, `wellness.js`, `style.js`, `progress.js`, `profile.js`, `assistant.js`).
-- `sw.js` — Offline-first Service Worker (`CACHE_NAME = 'aura-pwa-v1.7.0'`).
+- `js/views/*.js` — Screen modules (`home.js`, `fitness.js`, `wellness.js`, `style.js`, `progress.js`, `profile.js`, `assistant.js`, `session.js` guided workout, `weight.js` weight trend, `health.js` Apple Health paste).
+- `sw.js` — Offline-first Service Worker (`CACHE_NAME = 'aura-pwa-v1.8.0'`).
 - `server.rb` — Local zero-dependency Ruby HTTP server (`ruby server.rb` → `http://localhost:8080`).
 
 ---
@@ -42,7 +42,7 @@ Aura is intentionally a **zero-dependency Vanilla HTML5 / CSS3 / ES6+ JavaScript
 
 1. **NEVER enable `"cleanUrls": true` in `vercel.json`** and **NEVER change `start_url` away from `"./"` in `manifest.json`**. Enabling `cleanUrls` causes Vercel to 308-redirect `/index.html` → `/`, which triggers Safari's fatal PWA error: *"Response served by service worker has redirections"*.
 2. **Keep `cleanResponse()` and `!res.redirected` guards in `sw.js`**, and keep navigation requests (`event.request.mode === 'navigate'`) network-first.
-3. **Always bump `CACHE_NAME` in `sw.js`** (e.g., `aura-pwa-v1.7.0` → `aura-pwa-v1.8.0`) on every CSS/JS update so installed iPhone & Mac PWAs immediately refresh their cache, **and set the same version in every `?v=` query in `index.html`** (it must match `VERSION` in `sw.js`). A new file must be added to both `index.html` and `ASSETS`; install fails if any asset is missing.
+3. **Always bump `CACHE_NAME` in `sw.js`** (e.g., `aura-pwa-v1.8.0` → `aura-pwa-v1.9.0`) on every CSS/JS update so installed iPhone & Mac PWAs immediately refresh their cache, **and set the same version in every `?v=` query in `index.html`** (it must match `VERSION` in `sw.js`). A new file must be added to both `index.html` and `ASSETS`; install fails if any asset is missing.
 4. **Preserve `localStorage` schema compatibility** in `js/storage.js` — migrate cleanly without wiping Khanh's existing logs, wardrobe photos, or settings.
 5. **Do not call `openModal()` inside timer intervals or chat loops** — update modal DOM elements in-place (calling `openModal()` invokes `closeModal()` → `modalCleanup()`, which stops active timers and flickers animations).
 

@@ -1,7 +1,7 @@
 # Aura — Ứng dụng Sống khỏe & Phong cách Cá nhân (PWA)
 
 **Live Demo:** https://aura-khanh.vercel.app  
-**Version:** `v1.7.0` (Phase 1 + Phase 2 + Phase 3)  
+**Version:** `v1.8.0` (Phase 1 + Phase 2 + Phase 3)  
 **Target Devices:** iPhone (Safari "Add to Home Screen") & macOS (Safari "Add to Dock" / Chrome PWA)  
 **Tech Stack:** Zero-dependency Vanilla HTML5 / CSS3 / ES6+ JavaScript, Service Worker (offline-first, Safari redirect-safe), `localStorage`, Web Crypto API (`AES-256-GCM`), Open-Meteo Free Weather API.
 
@@ -17,7 +17,7 @@
 aura/
 ├── index.html              # App shell, mobile header, desktop sidebar, 5-tab bottom nav
 ├── manifest.json           # Cấu hình PWA (start_url: "./", standalone)
-├── sw.js                   # Service Worker v1.7.0 (cache-first static, network-first navigate, chống redirect Safari)
+├── sw.js                   # Service Worker v1.8.0 (cache-first static, network-first navigate, chống redirect Safari)
 ├── vercel.json             # Cấu hình tĩnh cho Vercel (không dùng cleanUrls để tránh lỗi 308 trên Safari)
 ├── server.rb               # Local HTTP server dùng Ruby tích hợp trên macOS (port 8080)
 ├── start-aura.command      # Shortcut click đúp chạy nhanh trên macOS

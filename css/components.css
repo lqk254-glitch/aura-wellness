@@ -1437,3 +1437,59 @@ button:focus-visible, .check-item:focus-visible, [role="button"]:focus-visible, 
     transition-duration: 0.01ms !important;
   }
 }
+
+/* =========================================================
+   v1.8.0 — Biểu đồ cân nặng & Buổi tập có hướng dẫn
+   ========================================================= */
+
+[hidden] { display: none !important; }
+
+.weight-legend { display: flex; gap: 16px; }
+.weight-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.weight-legend i { display: inline-block; }
+.wl-line { width: 16px; height: 2px; border-radius: 2px; background: var(--sage); }
+.wl-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--text-muted); opacity: 0.6; }
+
+.weight-chart {
+  height: 220px;
+  overflow: hidden;
+  touch-action: pan-y;
+  border-radius: var(--radius-sm);
+}
+.weight-chart:focus-visible { outline: 2px solid var(--sage); outline-offset: 2px; }
+.weight-chart svg { display: block; }
+.weight-chart text { font-size: 11.5px; fill: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.weight-chart text.strong { font-weight: 650; fill: var(--text); }
+.weight-readout { min-height: 20px; }
+
+.weight-table { width: 100%; margin-top: 10px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.weight-table th, .weight-table td { padding: 7px 4px; text-align: right; border-bottom: 1px solid var(--border); }
+.weight-table th:first-child, .weight-table td:first-child { text-align: left; }
+
+summary { cursor: pointer; padding: 6px 0; }
+
+.session-list {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  margin: 0 -20px;
+  padding: 2px 20px;
+  scrollbar-width: none;
+}
+.session-list:empty { display: none; }
+.session-list::-webkit-scrollbar { display: none; }
+.session-list .chip { flex-shrink: 0; }
+
+.session-inputs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.session-inputs > .tiny { grid-column: 1 / -1; }
+
+.session-steps {
+  margin: 8px 0 12px;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13.8px;
+  color: var(--text-secondary);
+}
+.session-steps code { word-break: break-word; }

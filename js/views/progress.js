@@ -221,6 +221,8 @@ window.Aura.Views.Progress = (function () {
           </div>
         </section>
 
+        ${window.Aura.Views.Weight.render()}
+
         <div class="row-wrap" style="gap:8px;">
           ${Object.keys(metricMeta).map((k) => `
             <button class="chip ${chartMetric === k ? 'selected' : ''}" data-chart-metric="${k}">${metricMeta[k].short}</button>
@@ -322,6 +324,8 @@ window.Aura.Views.Progress = (function () {
   }
 
   function bind(root, rerender) {
+    window.Aura.Views.Weight.bind(root, rerender);
+
     root.querySelectorAll('[data-chart-metric]').forEach((b) => {
       b.addEventListener('click', () => {
         chartMetric = b.dataset.chartMetric;

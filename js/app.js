@@ -125,10 +125,10 @@ window.Aura.App = (function () {
     document.body.appendChild(backdrop);
     document.documentElement.classList.add('modal-open');
     const sheet = backdrop.querySelector('.modal-sheet');
-    const heading = sheet.querySelector('h2');
-    if (heading) sheet.setAttribute('aria-label', heading.textContent);
     sheet.addEventListener('keydown', (e) => trapFocus(e, sheet));
     if (typeof onBind === 'function') onBind(sheet);
+    const heading = sheet.querySelector('h2');
+    if (heading) sheet.setAttribute('aria-label', heading.textContent);
     sheet.focus({ preventScroll: true });
   }
 
@@ -212,6 +212,10 @@ window.Aura.App = (function () {
     });
     container.querySelectorAll('[data-open-assistant]').forEach((el) => {
       el.addEventListener('click', () => window.Aura.Views.Assistant.open());
+    });
+
+    container.querySelectorAll('[data-paste-health]').forEach((el) => {
+      el.addEventListener('click', () => window.Aura.Views.Health.paste());
     });
 
     updateNavHighlight();
@@ -332,7 +336,7 @@ window.Aura.App = (function () {
     registerSW();
     refreshWeather();
     if (healthSynced) {
-      toast(`Đã đồng bộ từ Apple Health: ${healthSynced} ⌚`);
+      toast(`Đã nhập: ${healthSynced}`);
     }
   }
 

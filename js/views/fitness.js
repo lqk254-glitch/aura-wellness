@@ -11,204 +11,11 @@ window.Aura.Views.Fitness = (function () {
   const esc = window.Aura.esc;
   let activeSub = 'plan';
   let activeEquipFilter = 'Tất cả';
-  let timerInterval = null;
 
   function setSub(sub) {
     if (['plan', 'workouts', 'trackers', 'nutrition', 'wellness', 'goals'].includes(sub)) {
       activeSub = sub;
     }
-  }
-
-  function playGentleChime() {
-    try {
-      const ctx = new (window.AudioContext || window.webkitAudioContext)();
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(528, ctx.currentTime);
-      osc.frequency.exponentialRampToValueAtTime(660, ctx.currentTime + 0.35);
-      gain.gain.setValueAtTime(0.16, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.8);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start();
-      osc.stop(ctx.currentTime + 0.8);
-    } catch (_e) {}
-  }
-
-  function openExerciseTimerModal(exerciseId) {
-    const D = window.Aura.Data;
-    const S = window.Aura.Storage;
-    const ex = D.EXERCISES.find((e) => e.id === exerciseId) || D.EXERCISES[0];
-
-    let isRest = false;
-    let totalSec = ex.durationSec;
-    let remaining = totalSec;
-    let running = false;
-    let roundsDone = 0;
-
-    function stopTimer() {
-      if (timerInterval) {
-        clearInterval(timerInterval);
-        timerInterval = null;
-      }
-      running = false;
-    }
-
-    function fmt(sec) {
-      const m = String(Math.floor(sec / 60)).padStart(2, '0');
-      const s = String(sec % 60).padStart(2, '0');
-      return `${m}:${s}`;
-    }
-
-    const C = 2 * Math.PI * 86;
-
-    function updateTimerUI(sheet) {
-      if (!sheet) return;
-      const pct = totalSec > 0 ? remaining / totalSec : 0;
-      const dashOffset = C * (1 - pct);
-
-      const badge = sheet.querySelector('#t-phase-badge');
-      const ring = sheet.querySelector('#t-ring-progress');
-      const digits = sheet.querySelector('#t-digits');
-      const status = sheet.querySelector('#t-status');
-      const toggleBtn = sheet.querySelector('#t-toggle');
-
-      if (badge) {
-        badge.className = `badge ${isRest ? 'badge-sleep' : ''}`;
-        badge.textContent = `${isRest ? '😌 Thời gian nghỉ' : '🔥 Đang tập'} · Đã xong: ${roundsDone} hiệp`;
-      }
-      if (ring) {
-        ring.setAttribute('stroke', isRest ? 'var(--sleep)' : 'var(--sage)');
-        ring.setAttribute('stroke-dashoffset', String(dashOffset));
-      }
-      if (digits) digits.textContent = fmt(remaining);
-      if (status) status.textContent = running ? 'Giữ nhịp thở đều' : (remaining === totalSec ? 'Sẵn sàng' : 'Đang tạm dừng');
-      if (toggleBtn) toggleBtn.textContent = running ? '⏸ Tạm dừng' : (remaining < totalSec && remaining > 0 ? '▶ Tiếp tục' : '▶ Bắt đầu');
-    }
-
-    const html = `
-      <div class="stack-md">
-        <div class="row-between">
-          <div>
-            <div class="section-eyebrow">${ex.category} · ${ex.sets}</div>
-            <h2 class="section-title" style="font-size:19px;">${ex.name}</h2>
-            <div class="tiny">${ex.enName}</div>
-          </div>
-          <button class="btn-icon" data-close-modal="1" aria-label="Đóng">✕</button>
-        </div>
-
-        <div class="card-soft" style="text-align:center;">
-          <span id="t-phase-badge" class="badge">🔥 Đang tập · Đã xong: 0 hiệp</span>
-          <div class="timer-ring-wrap">
-            <svg class="timer-ring-svg" viewBox="0 0 200 200">
-              <circle cx="100" cy="100" r="86" fill="none" stroke="var(--border)" stroke-width="11"></circle>
-              <circle id="t-ring-progress" cx="100" cy="100" r="86" fill="none" stroke="var(--sage)" stroke-width="11"
-                stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="0" style="transition:stroke-dashoffset 0.35s linear;"></circle>
-            </svg>
-            <div class="timer-center">
-              <div id="t-digits" class="timer-digits">${fmt(remaining)}</div>
-              <div id="t-status" class="tiny">Sẵn sàng</div>
-            </div>
-          </div>
-
-          <div class="row-wrap" style="justify-content:center; margin-top:6px;">
-            <button class="btn btn-primary" id="t-toggle">▶ Bắt đầu</button>
-            <button class="btn btn-soft" id="t-skip">⏭ Bỏ qua hiệp</button>
-            <button class="btn btn-outline" id="t-reset">↺ Đặt lại</button>
-          </div>
-        </div>
-
-        <div class="stack-xs">
-          <div class="section-eyebrow">Hướng dẫn kỹ thuật</div>
-          <ol style="margin:0; padding-left:18px; display:flex; flex-direction:column; gap:6px; font-size:13.8px; color:var(--text-secondary);">
-            ${ex.steps.map((s) => `<li>${s}</li>`).join('')}
-          </ol>
-          <div class="card-soft" style="font-size:13px; border-left:3px solid var(--sage); margin-top:6px;">
-            💡 <strong>Mẹo từ HLV:</strong> ${ex.tip}
-          </div>
-        </div>
-
-        <button class="btn btn-primary" id="t-complete-log" style="width:100%;">✓ Hoàn thành & Cộng +10 phút vận động</button>
-      </div>
-    `;
-
-    window.Aura.App.openModal(html, (sheet) => {
-      sheet.querySelector('#t-toggle').addEventListener('click', () => {
-        if (running) {
-          stopTimer();
-          updateTimerUI(sheet);
-        } else {
-          if (remaining <= 0) {
-            isRest = false;
-            totalSec = ex.durationSec;
-            remaining = totalSec;
-          }
-          running = true;
-          updateTimerUI(sheet);
-          timerInterval = setInterval(() => {
-            if (!document.body.contains(sheet)) {
-              stopTimer();
-              return;
-            }
-            remaining--;
-            if (remaining <= 0) {
-              playGentleChime();
-              if (!isRest) {
-                roundsDone++;
-                if (ex.restSec > 0) {
-                  isRest = true;
-                  totalSec = ex.restSec;
-                  remaining = totalSec;
-                } else {
-                  stopTimer();
-                  remaining = 0;
-                }
-              } else {
-                isRest = false;
-                totalSec = ex.durationSec;
-                remaining = totalSec;
-              }
-            }
-            updateTimerUI(sheet);
-          }, 1000);
-        }
-      });
-
-      sheet.querySelector('#t-skip').addEventListener('click', () => {
-        stopTimer();
-        if (!isRest && ex.restSec > 0) {
-          roundsDone++;
-          isRest = true;
-          totalSec = ex.restSec;
-        } else {
-          isRest = false;
-          totalSec = ex.durationSec;
-        }
-        remaining = totalSec;
-        updateTimerUI(sheet);
-      });
-
-      sheet.querySelector('#t-reset').addEventListener('click', () => {
-        stopTimer();
-        isRest = false;
-        totalSec = ex.durationSec;
-        remaining = totalSec;
-        updateTimerUI(sheet);
-      });
-
-      sheet.querySelector('#t-complete-log').addEventListener('click', () => {
-        stopTimer();
-        S.updateDayLog((l) => ({
-          ...l,
-          activity: (l.activity || 0) + 10,
-          workoutDone: true
-        }));
-        window.Aura.App.closeModal();
-        window.Aura.App.toast(`Đã ghi nhận "${ex.name}" (+10 phút vận động) 🔥`);
-        window.Aura.App.render();
-      });
-    }, stopTimer);
   }
 
   function renderWeeklyPlan() {
@@ -229,6 +36,8 @@ window.Aura.Views.Fitness = (function () {
 
     const todayItem = plan.find((item) => item.dayIdx === todayDow) || plan[0];
     const otherItems = plan.filter((item) => item.dayIdx !== todayItem.dayIdx);
+    const draft = S.get('activeSession');
+    const unfinished = !!draft && draft.date === S.getTodayKey() && draft.key === todayItem.exercises.join('|');
     const todayPct = todayLog.workoutDone
       ? 100
       : Math.max(18, Math.min(92, Math.round(((todayLog.activity || 0) / (todayItem.duration || 35)) * 100)));
@@ -263,13 +72,13 @@ window.Aura.Views.Fitness = (function () {
             <span class="workout-today-badge">HÔM NAY · ${todayItem.day}</span>
             <div>
               <div style="font-size:18px; font-weight:700; letter-spacing:-0.015em; color:var(--text);">${todayItem.adjustedTitle}</div>
-              <div class="muted" style="margin-top:3px;">${todayItem.note} · ${todayItem.duration} phút</div>
+              <div class="muted" style="margin-top:3px;">${todayItem.note} · ${todayItem.exercises.length} bài · ${todayItem.duration} phút</div>
             </div>
             <div class="row" style="gap:14px; margin-top:4px;">
               <div class="progress-track" style="height:7px; flex:1; background:rgba(91,138,110,0.18);">
                 <div class="progress-fill" style="width:${todayPct}%;"></div>
               </div>
-              ${todayItem.exercises[0] ? `<button class="btn btn-primary btn-sm" style="padding:9px 18px;" data-open-ex="${todayItem.exercises[0]}">Tập ngay →</button>` : ''}
+              <button class="btn btn-primary btn-sm" style="padding:9px 18px;" data-open-session="${todayItem.dayIdx}">${unfinished ? 'Tập tiếp →' : 'Tập ngay →'}</button>
             </div>
           </div>
 
@@ -283,7 +92,7 @@ window.Aura.Views.Fitness = (function () {
                     <div style="font-weight:650; font-size:14.5px; color:var(--text);">${item.day} · ${item.adjustedTitle}</div>
                     <div class="tiny" style="margin-top:2px;">${item.duration} phút · ${item.note}</div>
                   </div>
-                  ${item.exercises[0] ? `<button class="btn btn-soft btn-sm" data-open-ex="${item.exercises[0]}">Xem</button>` : `<span class="badge badge-muted">${item.duration}p</span>`}
+                  <button class="btn btn-soft btn-sm" data-open-session="${item.dayIdx}" aria-label="Tập buổi ${item.day}">Tập</button>
                 </div>
               `;
             }).join('')}
@@ -319,6 +128,7 @@ window.Aura.Views.Fitness = (function () {
                 <h3 class="section-title" style="font-size:15.5px;">${ex.name}</h3>
                 <div class="tiny">${ex.enName}</div>
                 <div class="muted" style="font-size:13px;">🎯 ${ex.muscles}</div>
+                ${window.Aura.Views.Session.lastSummary(ex.id) ? `<div class="tiny">${window.Aura.Views.Session.lastSummary(ex.id)}</div>` : ''}
               </div>
               <div class="row-between" style="padding-top:6px; border-top:1px solid var(--border);">
                 <span class="tiny">⏱ ${ex.durationSec >= 60 ? Math.round(ex.durationSec / 60) + ' phút' : ex.durationSec + 's tập / ' + ex.restSec + 's nghỉ'}</span>
@@ -347,6 +157,8 @@ window.Aura.Views.Fitness = (function () {
             </div>
             <span class="badge">BMI ${bmi}</span>
           </div>
+
+          <button type="button" class="btn btn-soft" data-paste-health="1">Dán từ Apple Health</button>
 
           <div class="grid-2">
             <div class="field">
@@ -524,7 +336,16 @@ window.Aura.Views.Fitness = (function () {
     });
 
     root.querySelectorAll('[data-open-ex]').forEach((btn) => {
-      btn.addEventListener('click', () => openExerciseTimerModal(btn.dataset.openEx));
+      btn.addEventListener('click', () => window.Aura.Views.Session.open([btn.dataset.openEx]));
+    });
+
+    root.querySelectorAll('[data-open-session]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const feeling = S.getDayLog().feeling || 'normal';
+        const day = window.Aura.Data.getAdjustedWeeklyPlan(feeling, S.get('profile').freeTimeMins || 40)
+          .find((d) => d.dayIdx === Number(btn.dataset.openSession));
+        window.Aura.Views.Session.open(day.exercises, { title: day.adjustedTitle, light: feeling === 'tired' });
+      });
     });
 
     const trackerForm = root.querySelector('#tracker-form');
@@ -597,5 +418,5 @@ window.Aura.Views.Fitness = (function () {
     if (activeSub === 'wellness') window.Aura.Views.Wellness.bindMentalWellness(root, rerender);
   }
 
-  return { render, bind, setSub, openExerciseTimerModal };
+  return { render, bind, setSub };
 })();

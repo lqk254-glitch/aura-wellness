@@ -16,7 +16,6 @@ window.Aura.Views.Profile = (function () {
     const lastSync = S.get('lastHealthSync');
     const cloud = S.get('cloudSettings');
     const bmi = (p.weightKg / Math.pow((p.heightCm || 174) / 100, 2)).toFixed(1);
-    const shortcutSampleUrl = `${location.origin}${location.pathname}?sync_steps=8500&sync_sleep=7.5&sync_water=2.8&sync_activity=40`;
 
     const themeIconSvg = theme === 'dark'
       ? '<svg viewBox="0 0 24 24" style="width:15px;height:15px;stroke:currentColor;stroke-width:1.9;fill:none;"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>'
@@ -164,10 +163,13 @@ window.Aura.Views.Profile = (function () {
 
           <div class="grid-2">
             <div class="card-soft stack-xs" style="font-size:13px;">
-              <strong>📱 Tự động qua Apple Shortcuts trên iPhone:</strong>
-              <div>Tạo Phím tắt đọc <em>Bước chân, Giấc ngủ, Cân nặng</em> từ Apple Health rồi mở link Aura kèm tham số:</div>
-              <code style="font-size:11.5px; word-break:break-all; color:var(--sage-dark);">${shortcutSampleUrl}</code>
-              <button class="btn btn-soft btn-sm" id="btn-test-health-sync" style="align-self:flex-start; margin-top:4px;">Sao chép link mẫu</button>
+              <strong>Từ Apple Health trên iPhone:</strong>
+              <div>Phím tắt sao chép số liệu, bạn mở Aura và dán. Cách này dùng được với app đã thêm vào màn hình chính.</div>
+              <button class="btn btn-primary btn-sm" data-paste-health="1" style="align-self:flex-start; margin-top:4px;">Dán từ Apple Health</button>
+              <details>
+                <summary style="font-weight:600;">Cách tạo Phím tắt</summary>
+                ${window.Aura.Views.Health.steps()}
+              </details>
             </div>
 
             <div class="card-soft stack-xs" style="font-size:13px;">
@@ -258,7 +260,7 @@ window.Aura.Views.Profile = (function () {
           <div class="stack-xs" style="font-size:13.3px;">
             <div class="card-soft"><strong>✅ Phase 1 (Hoàn thiện):</strong> PWA đa thiết bị iPhone/Mac, Lưu trữ cục bộ, Giao diện Sáng/Tối Sage Green, Trang chủ thông minh, Kế hoạch ngày tự động, Thói quen & Chuỗi ngày, Lịch tập 7 ngày thích ứng + Timer đếm ngược, Nhật ký chỉ số, Phối đồ Việt Nam, Tủ đồ ảo, Tóc & Skincare, Thực đơn Việt & Đi chợ, Thở/Thiền/Biết ơn, Biểu đồ 7 ngày & Lịch sử.</div>
             <div class="card-soft"><strong>✅ Phase 2 (Hoàn thiện):</strong> Trợ lý chat Aura tiếng Việt (chạy offline + tùy chọn kết nối API LLM).</div>
-            <div class="card-soft"><strong>✅ Phase 3 (Đã tích hợp):</strong> Thời tiết trực tiếp Việt Nam (Open-Meteo), Studio Selfie phân tích kiểu tóc riêng tư, Cầu nối Apple Health Shortcuts + Nhập CSV/XML, Két mã hóa AES-256-GCM + Đồng bộ Cloud Gist, Báo cáo huấn luyện so sánh tuần trước.</div>
+            <div class="card-soft"><strong>✅ Phase 3 (Đã tích hợp):</strong> Thời tiết trực tiếp Việt Nam (Open-Meteo), Studio Selfie phân tích kiểu tóc riêng tư, Dán số liệu Apple Health qua Phím tắt + Nhập CSV/XML, Két mã hóa AES-256-GCM + Đồng bộ Cloud Gist, Báo cáo huấn luyện so sánh tuần trước.</div>
           </div>
         </section>
 
@@ -332,14 +334,6 @@ window.Aura.Views.Profile = (function () {
           apiKey: String(fd.get('apiKey') || '').trim()
         });
         window.Aura.App.toast('Đã lưu cấu hình AI ✨');
-      });
-    }
-
-    const testSyncBtn = root.querySelector('#btn-test-health-sync');
-    if (testSyncBtn) {
-      testSyncBtn.addEventListener('click', () => {
-        const url = `${location.origin}${location.pathname}?sync_steps=8500&sync_sleep=7.5&sync_water=2.8&sync_activity=40`;
-        window.Aura.App.copyText(url, 'Đã sao chép link mẫu');
       });
     }
 
