@@ -9,6 +9,7 @@ window.Aura = window.Aura || {};
 window.Aura.Views = window.Aura.Views || {};
 
 window.Aura.Views.Style = (function () {
+  const esc = window.Aura.esc;
   let activeSub = 'outfit';
   let wardrobeFilter = 'all';
   let generatedCombo = null;
@@ -16,7 +17,7 @@ window.Aura.Views.Style = (function () {
   let selfieAiReport = '';
 
   function compressImage(file, maxSize = 360) {
-    return new Promise((resolve) => {
+    return new Promise((resolve, reject) => {
       const reader = new FileReader();
       reader.onload = (ev) => {
         const img = new Image();
@@ -29,6 +30,7 @@ window.Aura.Views.Style = (function () {
           ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
           resolve(canvas.toDataURL('image/jpeg', 0.72));
         };
+        img.onerror = () => reject(new Error('Ảnh không đọc được'));
         img.src = ev.target.result;
       };
       reader.readAsDataURL(file);
@@ -61,10 +63,10 @@ window.Aura.Views.Style = (function () {
               </svg>
               <div>
                 <div style="font-weight:700; font-size:17px; letter-spacing:-0.015em; color:var(--text);">
-                  ${lw.city} · ${lw.tempC}°C
+                  ${esc(lw.city)} · ${lw.tempC}°C
                 </div>
                 <div class="tiny" style="margin-top:2px; font-size:12.5px; color:var(--text-secondary);">
-                  Cảm giác ${lw.feelsLikeC}°C · Độ ẩm ${lw.humidity}% · ${lw.condition}
+                  Cảm giác ${lw.feelsLikeC}°C · Độ ẩm ${lw.humidity}% · ${esc(lw.condition)}${lw.updatedAt && lw.source !== 'cached' ? ` · ${lw.source === 'stale' ? 'Số liệu lúc' : 'Lúc'} ${esc(lw.updatedAt)}` : ''}
                 </div>
               </div>
             </div>
@@ -194,7 +196,7 @@ window.Aura.Views.Style = (function () {
               </div>
               <div class="row-wrap">
                 ${generatedCombo.map((it) => `
-                  <span class="swatch"><span class="swatch-dot" style="background:${it.color};"></span>${catEmoji[it.category] || ''} ${it.name}</span>
+                  <span class="swatch"><span class="swatch-dot" style="background:${esc(it.color)};"></span>${catEmoji[it.category] || ''} ${esc(it.name)}</span>
                 `).join('')}
               </div>
             </div>
@@ -246,19 +248,19 @@ window.Aura.Views.Style = (function () {
         <div class="grid-auto">
           ${filtered.map((item) => `
             <div class="wardrobe-card">
-              <div class="wardrobe-thumb" style="${item.photo ? '' : `background:linear-gradient(135deg, ${item.color}33, ${item.color}66);`}">
+              <div class="wardrobe-thumb" style="${item.photo ? '' : `background:linear-gradient(135deg, ${esc(item.color)}33, ${esc(item.color)}66);`}">
                 ${item.photo
-                  ? `<img src="${item.photo}" alt="${item.name}">`
+                  ? `<img src="${esc(item.photo)}" alt="${esc(item.name)}">`
                   : `<div style="font-size:40px;">${catEmoji[item.category] || '👕'}</div>`}
                 ${item.wornRecently ? '<span class="badge badge-warm" style="position:absolute; top:8px; left:8px;">Mới mặc gần đây</span>' : ''}
               </div>
               <div class="wardrobe-body">
-                <div style="font-weight:650; font-size:14px;">${item.name}</div>
-                <div class="tiny">${item.style} · ${catLabel[item.category] || item.category}</div>
+                <div style="font-weight:650; font-size:14px;">${esc(item.name)}</div>
+                <div class="tiny">${esc(item.style)} · ${catLabel[item.category] || item.category}</div>
                 <div class="row-wrap" style="margin-top:4px;">
-                  <button class="btn btn-soft btn-sm" data-w-worn="${item.id}">${item.wornRecently ? '↺ Bỏ đánh dấu' : '✓ Đã mặc'}</button>
-                  <button class="btn btn-outline btn-sm" data-w-fav="${item.id}">${item.favorite ? '♥' : '♡'}</button>
-                  <button class="tiny" style="color:var(--danger); margin-left:auto;" data-w-del="${item.id}">Xóa</button>
+                  <button class="btn btn-soft btn-sm" data-w-worn="${esc(item.id)}">${item.wornRecently ? '↺ Bỏ đánh dấu' : '✓ Đã mặc'}</button>
+                  <button class="btn btn-outline btn-sm" data-w-fav="${esc(item.id)}">${item.favorite ? '♥' : '♡'}</button>
+                  <button class="tiny" style="color:var(--danger); margin-left:auto;" data-w-del="${esc(item.id)}">Xóa</button>
                 </div>
               </div>
             </div>
@@ -269,9 +271,9 @@ window.Aura.Views.Style = (function () {
           <h3 class="section-title">♥ Bộ trang phục yêu thích (${favOutfits.length})</h3>
           ${favOutfits.map((fo) => `
             <div class="card-soft stack-xs">
-              <div style="font-weight:650;">${fo.name}</div>
-              <div class="tiny">${fo.items.join(' + ')}</div>
-              ${fo.note ? `<div class="tiny" style="color:var(--sage);">${fo.note}</div>` : ''}
+              <div style="font-weight:650;">${esc(fo.name)}</div>
+              <div class="tiny">${esc((fo.items || []).join(' + '))}</div>
+              ${fo.note ? `<div class="tiny" style="color:var(--sage);">${esc(fo.note)}</div>` : ''}
             </div>
           `).join('')}
         </section>
@@ -306,11 +308,11 @@ window.Aura.Views.Style = (function () {
               <div style="font-weight:700; font-size:17px; margin-top:3px;">
                 ${daysLeft <= 0 ? '🔔 Đã đến lúc tỉa tóc gọn!' : `Còn ${daysLeft} ngày nữa`}
               </div>
-              <div class="tiny">Lần cắt gần nhất: ${g.lastHaircutDate} (${daysSince} ngày trước)</div>
+              <div class="tiny">Lần cắt gần nhất: ${esc(g.lastHaircutDate)} (${daysSince} ngày trước)</div>
             </div>
             <div class="card-soft">
               <div class="tiny">Gợi ý tạo kiểu râu & đường hàm</div>
-              <div style="font-weight:600; font-size:13.5px; margin-top:3px;">${g.beardStyle}</div>
+              <div style="font-weight:600; font-size:13.5px; margin-top:3px;">${esc(g.beardStyle)}</div>
               <div class="tiny">Giữ đường cạo cổ sắc gọn cách yết hầu 1 đốt ngón tay</div>
             </div>
           </div>
@@ -330,7 +332,7 @@ window.Aura.Views.Style = (function () {
             <div class="stack-sm">
               <div style="position:relative; border-radius:var(--radius-md); overflow:hidden; background:var(--bg-subtle); border:1px solid var(--border); min-height:220px; display:flex; align-items:center; justify-content:center;">
                 ${g.selfiePhoto ? `
-                  <img src="${g.selfiePhoto}" alt="Ảnh selfie của bạn" style="width:100%; max-height:280px; object-fit:cover;">
+                  <img src="${esc(g.selfiePhoto)}" alt="Ảnh selfie của bạn" style="width:100%; max-height:280px; object-fit:cover;">
                   ${showFaceGuide ? `
                     <svg viewBox="0 0 200 240" style="position:absolute; inset:0; width:100%; height:100%; pointer-events:none;">
                       <ellipse cx="100" cy="118" rx="56" ry="76" fill="none" stroke="rgba(250,249,245,0.85)" stroke-width="1.8" stroke-dasharray="5 4"/>
@@ -371,7 +373,7 @@ window.Aura.Views.Style = (function () {
               </div>
               ${selfieAiReport ? `
                 <div class="card-soft" style="border-left:3px solid var(--sage); white-space:pre-line;">
-                  <strong>✨ Phân tích kiểu tóc từ Aura:</strong>\n${selfieAiReport}
+                  <strong>✨ Phân tích kiểu tóc từ Aura:</strong>\n${esc(selfieAiReport)}
                 </div>
               ` : ''}
             </div>
@@ -442,9 +444,9 @@ window.Aura.Views.Style = (function () {
             <h3 class="section-title">🌅 Chăm sóc da & Tóc buổi sáng</h3>
             <div class="stack-xs">
               ${g.morningChecklist.map((c) => `
-                <div class="check-item ${c.done ? 'done' : ''}" data-g-check="morning:${c.id}">
+                <div class="check-item ${c.done ? 'done' : ''}" data-g-check="morning:${esc(c.id)}">
                   <div class="check-box">${c.done ? '✓' : ''}</div>
-                  <div class="check-title">${c.text}</div>
+                  <div class="check-title">${esc(c.text)}</div>
                 </div>
               `).join('')}
             </div>
@@ -454,9 +456,9 @@ window.Aura.Views.Style = (function () {
             <h3 class="section-title">🌙 Vệ sinh & Dưỡng da buổi tối</h3>
             <div class="stack-xs">
               ${g.nightChecklist.map((c) => `
-                <div class="check-item ${c.done ? 'done' : ''}" data-g-check="night:${c.id}">
+                <div class="check-item ${c.done ? 'done' : ''}" data-g-check="night:${esc(c.id)}">
                   <div class="check-box">${c.done ? '✓' : ''}</div>
-                  <div class="check-title">${c.text}</div>
+                  <div class="check-title">${esc(c.text)}</div>
                 </div>
               `).join('')}
             </div>
@@ -529,7 +531,10 @@ window.Aura.Views.Style = (function () {
       const sel = root.querySelector(`#ctx-${field}`);
       if (sel) {
         sel.addEventListener('change', (e) => {
-          S.update('styleContext', { [field]: e.target.value });
+          S.update('styleContext', {
+            [field]: e.target.value,
+            ...(field === 'weather' ? { weatherManualDate: S.getTodayKey() } : {})
+          });
           rerender();
         });
       }
@@ -575,7 +580,12 @@ window.Aura.Views.Style = (function () {
         const file = fd.get('photo');
         let photoData = '';
         if (file && file.size > 0) {
-          photoData = await compressImage(file);
+          try {
+            photoData = await compressImage(file);
+          } catch (_e) {
+            window.Aura.App.toast('Không đọc được ảnh này — thử ảnh JPG hoặc PNG', true);
+            return;
+          }
         }
         const item = {
           id: 'w_' + Date.now(),
@@ -629,7 +639,13 @@ window.Aura.Views.Style = (function () {
       selfieInput.addEventListener('change', async (e) => {
         const file = e.target.files[0];
         if (!file) return;
-        const dataUrl = await compressImage(file, 420);
+        let dataUrl;
+        try {
+          dataUrl = await compressImage(file, 420);
+        } catch (_e) {
+          window.Aura.App.toast('Không đọc được ảnh này — thử ảnh JPG hoặc PNG', true);
+          return;
+        }
         S.update('grooming', { selfiePhoto: dataUrl });
         selfieAiReport = '';
         window.Aura.App.toast('Đã lưu ảnh selfie riêng tư trên thiết bị 📸');

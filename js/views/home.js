@@ -7,6 +7,8 @@ window.Aura = window.Aura || {};
 window.Aura.Views = window.Aura.Views || {};
 
 window.Aura.Views.Home = (function () {
+  const esc = window.Aura.esc;
+
   function getTimeGreeting() {
     const h = new Date().getHours();
     if (h < 12) return 'Chào buổi sáng';
@@ -79,7 +81,7 @@ window.Aura.Views.Home = (function () {
             <div class="stack-sm" style="flex:1;">
               <div class="row-wrap" style="gap:8px;">
                 <span style="font-size:12px; opacity:0.9; font-weight:550; background:rgba(255,255,255,0.14); padding:4px 11px; border-radius:999px;">
-                  ${dailyPlan.dateLabel} · ${liveWeather ? `${liveWeather.city} ${liveWeather.tempC}°C` : (profile.city || profile.country)}
+                  ${dailyPlan.dateLabel} · ${esc(liveWeather && ['live', 'stale'].includes(liveWeather.source) ? `${liveWeather.city} ${liveWeather.tempC}°C` : (profile.city || profile.country))}
                 </span>
                 <span style="font-size:12px; font-weight:600; background:rgba(255,255,255,0.16); padding:4px 11px; border-radius:999px;">
                   ✦ Chuỗi ${streak} ngày
@@ -87,7 +89,7 @@ window.Aura.Views.Home = (function () {
               </div>
 
               <div>
-                <h1 class="page-greeting" style="color:#FAF8F3;">${getTimeGreeting()}, ${profile.name || 'Khanh'}</h1>
+                <h1 class="page-greeting" style="color:#FAF8F3;">${getTimeGreeting()}, ${esc(profile.name || 'Khanh')}</h1>
                 <p style="margin:6px 0 0; font-size:13.5px; opacity:0.86; max-width:440px;">
                   ${progressPct >= 75 ? 'Nhịp sống hôm nay rất cân bằng và tràn đầy năng lượng.' : 'Mỗi bước nhỏ đều đặn hôm nay đều nuôi dưỡng sức khỏe bền lâu.'}
                 </p>
@@ -96,6 +98,7 @@ window.Aura.Views.Home = (function () {
               <div class="row-wrap" style="padding-top:4px;">
                 <button class="hero-pill-btn" data-nav="fitness" data-sub="nutrition">Bữa ăn & Đi chợ</button>
                 <button class="hero-pill-btn" data-nav="fitness" data-sub="wellness">Thư giãn & Thở</button>
+                <button class="hero-pill-btn" data-paste-health="1">Dán Apple Health</button>
                 <button class="hero-pill-btn solid" data-open-assistant="1">✦ Hỏi Aura</button>
               </div>
             </div>
@@ -178,7 +181,7 @@ window.Aura.Views.Home = (function () {
                 <div class="section-eyebrow">Nhịp điệu trong ngày</div>
                 <h2 class="section-title">Kế hoạch hôm nay · ${donePlanItems}/${totalPlanItems}</h2>
               </div>
-              <select class="select" id="home-feeling-select" style="padding:7px 12px; font-size:12.5px; width:auto; border-radius:999px;">
+              <select class="select" id="home-feeling-select" aria-label="Cảm nhận hôm nay" style="padding:7px 12px; font-size:12.5px; width:auto; border-radius:999px;">
                 <option value="energized" ${todayLog.feeling === 'energized' ? 'selected' : ''}>⚡ Sung sức</option>
                 <option value="normal" ${todayLog.feeling === 'normal' ? 'selected' : ''}>🌿 Cân bằng</option>
                 <option value="tired" ${todayLog.feeling === 'tired' ? 'selected' : ''}>😴 Hơi mệt</option>
@@ -227,11 +230,11 @@ window.Aura.Views.Home = (function () {
                 ${habits.map((h) => {
                   const done = (todayLog.habits || []).includes(h.id);
                   return `
-                    <div class="check-item ${done ? 'done' : ''}" data-habit-toggle="${h.id}">
+                    <div class="check-item ${done ? 'done' : ''}" data-habit-toggle="${esc(h.id)}">
                       <div class="check-box">${done ? '✓' : ''}</div>
                       <div style="flex:1;">
-                        <div class="check-title">${h.title}</div>
-                        <div class="check-meta">${h.category}</div>
+                        <div class="check-title">${esc(h.title)}</div>
+                        <div class="check-meta">${esc(h.category)}</div>
                       </div>
                     </div>
                   `;
@@ -247,7 +250,7 @@ window.Aura.Views.Home = (function () {
                 </div>
                 <button class="btn btn-soft btn-sm" data-nav="style">Chi tiết →</button>
               </div>
-              <div class="tiny">${styleCtx.weather} · ${styleCtx.occasion}</div>
+              <div class="tiny">${esc(styleCtx.weather)} · ${esc(styleCtx.occasion)}</div>
               <div class="outfit-detail-list">
                 <div class="outfit-detail-row" style="padding:9px 0;">
                   <span class="outfit-row-icon"><svg viewBox="0 0 24 24"><path d="M20.38 3.46L16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z"/></svg></span>

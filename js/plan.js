@@ -8,7 +8,7 @@ window.Aura = window.Aura || {};
 
 window.Aura.Plan = (function () {
   function generateDailyPlan(profile, yesterdayLog, todayLog) {
-    const ySleep = yesterdayLog ? (yesterdayLog.sleep || 7.2) : 7.2;
+    const ySleep = (yesterdayLog && yesterdayLog.sleep) || 0; // 0 = chưa ghi nhận
     const feeling = (todayLog && todayLog.feeling) || 'normal';
     const lowSleep = ySleep > 0 && ySleep < 6.5;
     const lowEnergy = feeling === 'tired' || feeling === 'sore' || lowSleep;
@@ -23,7 +23,9 @@ window.Aura.Plan = (function () {
       ? `Hôm qua bạn ngủ ${ySleep} giờ (< 6.5 giờ) — Aura đã giảm nhẹ cường độ hôm nay và ưu tiên phục hồi + uống đủ nước.`
       : feeling === 'tired' || feeling === 'sore'
         ? `Bạn chọn trạng thái "${feelingLabel}" — Aura đã chuyển lịch hôm nay sang giãn cơ và vận động nhẹ nhàng.`
-        : `Giấc ngủ hôm qua ổn định (${ySleep} giờ) — kích hoạt đầy đủ lộ trình giảm mỡ, tăng cơ & giữ phong độ.`;
+        : !ySleep
+          ? 'Chưa có dữ liệu giấc ngủ hôm qua — kế hoạch hôm nay dựa trên cảm nhận bạn chọn. Ghi giấc ngủ để Aura điều chỉnh sát hơn.'
+          : `Giấc ngủ hôm qua ổn định (${ySleep} giờ) — kích hoạt đầy đủ lộ trình giảm mỡ, tăng cơ & giữ phong độ.`;
 
     const sections = [
       {

@@ -10,13 +10,23 @@
   <meta name="description" content="Aura — Trợ lý Sống khỏe, Thể chất, Phong cách & Chăm sóc cá nhân cho iPhone & Mac.">
   <title>Aura — Sống khỏe & Phong cách</title>
 
+  <!-- Áp dụng giao diện Tối trước khi vẽ để không nháy sáng lúc mở app -->
+  <script>
+    try {
+      if (JSON.parse(localStorage.getItem('aura_v1_theme')) === 'dark') {
+        document.documentElement.setAttribute('data-theme', 'dark');
+        document.querySelector('meta[name="theme-color"]').setAttribute('content', '#101613');
+      }
+    } catch (_e) {}
+  </script>
+
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
   <link rel="apple-touch-icon" sizes="192x192" href="./icons/icon-192.png">
   <link rel="apple-touch-icon" sizes="512x512" href="./icons/icon-512.png">
 
-  <link rel="stylesheet" href="./css/theme.css">
-  <link rel="stylesheet" href="./css/components.css">
+  <link rel="stylesheet" href="./css/theme.css?v=1.8.0">
+  <link rel="stylesheet" href="./css/components.css?v=1.8.0">
 </head>
 <body>
   <div class="app-shell">
@@ -69,18 +79,21 @@
   </div>
 
   <!-- Các module JS -->
-  <script src="./js/storage.js"></script>
-  <script src="./js/weather.js"></script>
-  <script src="./js/sync.js"></script>
-  <script src="./js/data.js"></script>
-  <script src="./js/plan.js"></script>
-  <script src="./js/views/home.js"></script>
-  <script src="./js/views/wellness.js"></script>
-  <script src="./js/views/fitness.js"></script>
-  <script src="./js/views/style.js"></script>
-  <script src="./js/views/progress.js"></script>
-  <script src="./js/views/profile.js"></script>
-  <script src="./js/views/assistant.js"></script>
-  <script src="./js/app.js"></script>
+  <script src="./js/storage.js?v=1.8.0"></script>
+  <script src="./js/weather.js?v=1.8.0"></script>
+  <script src="./js/sync.js?v=1.8.0"></script>
+  <script src="./js/data.js?v=1.8.0"></script>
+  <script src="./js/plan.js?v=1.8.0"></script>
+  <script src="./js/views/session.js?v=1.8.0"></script>
+  <script src="./js/views/weight.js?v=1.8.0"></script>
+  <script src="./js/views/health.js?v=1.8.0"></script>
+  <script src="./js/views/home.js?v=1.8.0"></script>
+  <script src="./js/views/wellness.js?v=1.8.0"></script>
+  <script src="./js/views/fitness.js?v=1.8.0"></script>
+  <script src="./js/views/style.js?v=1.8.0"></script>
+  <script src="./js/views/progress.js?v=1.8.0"></script>
+  <script src="./js/views/profile.js?v=1.8.0"></script>
+  <script src="./js/views/assistant.js?v=1.8.0"></script>
+  <script src="./js/app.js?v=1.8.0"></script>
 </body>
 </html>
