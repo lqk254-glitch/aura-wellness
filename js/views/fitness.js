@@ -13,7 +13,7 @@ window.Aura.Views.Fitness = (function () {
   let activeEquipFilter = 'Tất cả';
 
   function setSub(sub) {
-    if (['plan', 'workouts', 'trackers', 'nutrition', 'wellness', 'goals'].includes(sub)) {
+    if (['plan', 'workouts', 'trackers', 'history', 'nutrition', 'wellness', 'goals'].includes(sub)) {
       activeSub = sub;
     }
   }
@@ -129,6 +129,7 @@ window.Aura.Views.Fitness = (function () {
                 <div class="tiny">${ex.enName}</div>
                 <div class="muted" style="font-size:13px;">🎯 ${ex.muscles}</div>
                 ${window.Aura.Views.Session.lastSummary(ex.id) ? `<div class="tiny">${window.Aura.Views.Session.lastSummary(ex.id)}</div>` : ''}
+                ${window.Aura.Views.History.suggestText(ex) ? `<div class="tiny" style="color:var(--text-secondary);">${window.Aura.Views.History.suggestText(ex)}</div>` : ''}
               </div>
               <div class="row-between" style="padding-top:6px; border-top:1px solid var(--border);">
                 <span class="tiny">⏱ ${ex.durationSec >= 60 ? Math.round(ex.durationSec / 60) + ' phút' : ex.durationSec + 's tập / ' + ex.restSec + 's nghỉ'}</span>
@@ -263,6 +264,7 @@ window.Aura.Views.Fitness = (function () {
     const tabs = [
       { id: 'plan', label: 'Lịch tuần' },
       { id: 'workouts', label: 'Bài tập' },
+      { id: 'history', label: 'Lịch sử' },
       { id: 'trackers', label: 'Nhật ký' },
       { id: 'nutrition', label: 'Dinh dưỡng' },
       { id: 'wellness', label: 'Tinh thần' },
@@ -272,6 +274,7 @@ window.Aura.Views.Fitness = (function () {
     let body = '';
     if (activeSub === 'plan') body = renderWeeklyPlan();
     else if (activeSub === 'workouts') body = renderWorkouts();
+    else if (activeSub === 'history') body = window.Aura.Views.History.render();
     else if (activeSub === 'trackers') body = renderTrackers();
     else if (activeSub === 'nutrition') body = window.Aura.Views.Wellness.renderNutrition();
     else if (activeSub === 'wellness') body = window.Aura.Views.Wellness.renderMentalWellness();
@@ -414,6 +417,7 @@ window.Aura.Views.Fitness = (function () {
       });
     }
 
+    if (activeSub === 'history') window.Aura.Views.History.bind(root, rerender);
     if (activeSub === 'nutrition') window.Aura.Views.Wellness.bindNutrition(root, rerender);
     if (activeSub === 'wellness') window.Aura.Views.Wellness.bindMentalWellness(root, rerender);
   }

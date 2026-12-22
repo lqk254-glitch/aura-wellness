@@ -363,6 +363,8 @@ window.Aura.Storage = (function () {
   // patches: { 'YYYY-MM-DD': object | (log) => log } — ghi một lần duy nhất
   function updateDayLogs(patches) {
     const logs = get('dailyLogs');
+    const habits = get('habits');
+    const profile = get('profile');
     let weightChanged = false;
     Object.keys(patches).forEach((dateKey) => {
       const current = readLog(logs, dateKey);
@@ -373,7 +375,7 @@ window.Aura.Storage = (function () {
         next.weightLogged = true;
         weightChanged = true;
       }
-      logs[dateKey] = next;
+      logs[dateKey] = withAutoHabits(next, habits, profile);
     });
     if (!set('dailyLogs', logs)) return false;
     if (weightChanged) {
@@ -389,13 +391,101 @@ window.Aura.Storage = (function () {
     return getDayLog(dateKey);
   }
 
+  // ---- Bữa ăn: { name, kcal, protein, time }. Log cũ là chuỗi tên món, vẫn đọc được. ----
+  const posNum = (v) => (v !== null && v !== '' && Number(v) >= 0 && Number.isFinite(Number(v)) ? Number(v) : null);
+
+  function normalizeMeal(m) {
+    const src = typeof m === 'string' ? { name: m } : (m || {});
+    const meal = {
+      name: String(src.name || '').trim() || 'Món chưa đặt tên',
+      kcal: src.kcal === undefined ? null : posNum(src.kcal),
+      protein: src.protein === undefined ? null : posNum(src.protein),
+      time: /^\d{2}:\d{2}$/.test(src.time) ? src.time : ''
+    };
+    // Chuỗi cũ trùng tên món trong thực đơn Aura → lấy lại đúng số liệu
+    if (typeof m === 'string' && window.Aura.Data) {
+      const known = window.Aura.Data.MEALS.find((x) => x.name === meal.name);
+      if (known) Object.assign(meal, { kcal: known.kcal, protein: known.protein });
+    }
+    return meal;
+  }
+
+  function addMeal({ name, kcal, protein }) {
+    const now = new Date();
+    const time = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    const meal = normalizeMeal({ name, kcal, protein, time });
+    return updateDayLogs({ [isoDate(0)]: (l) => ({ ...l, meals: [...(l.meals || []), meal] }) });
+  }
+
+  // unknown = số món chưa có calo nên chưa cộng được
+  function nutritionTotals(log) {
+    const meals = ((log && log.meals) || []).map(normalizeMeal);
+    return {
+      kcal: Math.round(meals.reduce((a, m) => a + (m.kcal || 0), 0)),
+      protein: Math.round(meals.reduce((a, m) => a + (m.protein || 0), 0)),
+      unknown: meals.filter((m) => m.kcal === null).length
+    };
+  }
+
+  // Mifflin–St Jeor × 1.375 (vận động nhẹ), thâm hụt ~600 kcal khi giảm mỡ; đạm 1.7g/kg cân mục tiêu.
+  // 95kg → 82kg, 174cm, 27 tuổi: 1.950–2.100 kcal & 140g đạm.
+  function nutritionTargets(p) {
+    const kg = Number(p.weightKg) || 95;
+    const goal = Number(p.targetWeightKg) || kg;
+    const sex = p.gender === 'Nam' ? 5 : p.gender === 'Nữ' ? -161 : -78;
+    const tdee = (10 * kg + 6.25 * (Number(p.heightCm) || 174) - 5 * (Number(p.age) || 27) + sex) * 1.375;
+    const shift = goal < kg - 0.5 ? -600 : goal > kg + 0.5 ? 250 : 0;
+    const floor = p.gender === 'Nam' ? 1500 : 1200;
+    const low = Math.max(floor, Math.round((tdee + shift - 75) / 50) * 50);
+    return { kcalLow: low, kcalHigh: low + 150, protein: Math.round((goal * 1.7) / 5) * 5 };
+  }
+
+  // ---- Thói quen tự đánh dấu khi chỉ số đạt mục tiêu ----
+  const AUTO_HABITS = {
+    h_water: {
+      met: (l, p) => (l.water || 0) >= (p.waterTargetL || 3),
+      label: (p) => `uống đủ ${(p.waterTargetL || 3).toLocaleString('vi-VN')}L nước`
+    },
+    h_walk: {
+      met: (l, p) => (l.steps || 0) >= (p.stepsTarget || 8500),
+      label: (p) => `đạt ${(p.stepsTarget || 8500).toLocaleString('vi-VN')} bước`
+    },
+    h_workout: { met: (l) => !!l.workoutDone, label: () => 'hoàn thành buổi tập' }
+  };
+
+  function autoHabitLabel(habitId) {
+    return Object.hasOwn(AUTO_HABITS, habitId) ? AUTO_HABITS[habitId].label(get('profile')) : '';
+  }
+
+  // Chỉ thêm dấu tick, không bao giờ gỡ. Thói quen bạn tự bỏ tick (habitsOff) thì không tick lại.
+  function withAutoHabits(log, habits, profile) {
+    const done = Array.isArray(log.habits) ? log.habits : [];
+    const off = log.habitsOff || [];
+    const add = habits.filter((h) => Object.hasOwn(AUTO_HABITS, h.id) && h.auto !== false &&
+      !done.includes(h.id) && !off.includes(h.id) && AUTO_HABITS[h.id].met(log, profile)).map((h) => h.id);
+    return add.length ? { ...log, habits: [...done, ...add] } : log;
+  }
+
+  // Dùng khi mục tiêu hoặc danh sách thói quen thay đổi mà nhật ký thì không
+  function syncAutoHabits() {
+    const log = getDayLog();
+    if (withAutoHabits(log, get('habits'), get('profile')) !== log) updateDayLog({});
+  }
+
+  const defaultHabits = () => JSON.parse(JSON.stringify(DEFAULTS.habits));
+
   function toggleHabit(habitId, dateKey = isoDate(0)) {
     return updateDayLog((log) => {
       const list = Array.isArray(log.habits) ? [...log.habits] : [];
       const idx = list.indexOf(habitId);
-      if (idx >= 0) list.splice(idx, 1);
-      else list.push(habitId);
-      return { ...log, habits: list };
+      const off = (log.habitsOff || []).filter((id) => id !== habitId);
+      if (idx >= 0) {
+        list.splice(idx, 1);
+        off.push(habitId);
+      } else {
+        list.push(habitId);
+      }
+      return { ...log, habits: list, habitsOff: off };
     }, dateKey);
   }
 
@@ -426,9 +516,10 @@ window.Aura.Storage = (function () {
     const stepsPct = Math.min(1, (log.steps || 0) / (profile.stepsTarget || 8500));
     const sleepPct = Math.min(1, (log.sleep || 0) / (profile.sleepTargetH || 7.5));
     const actPct = Math.min(1, (log.activity || 0) / (profile.activityTargetM || 40));
-    const habitPct = habits.length ? Math.min(1, (log.habits || []).length / habits.length) : 0;
-
-    const score = (waterPct * 0.2 + stepsPct * 0.2 + sleepPct * 0.15 + actPct * 0.2 + habitPct * 0.25) * 100;
+    // Chỉ đếm thói quen còn trong danh sách; đã xóa hết thì chia lại trọng số cho 4 chỉ số kia
+    const metrics = waterPct * 0.2 + stepsPct * 0.2 + sleepPct * 0.15 + actPct * 0.2;
+    const doneCount = habits.filter((h) => (log.habits || []).includes(h.id)).length;
+    const score = (habits.length ? metrics + (doneCount / habits.length) * 0.25 : metrics / 0.75) * 100;
     return Math.round(score);
   }
 
@@ -460,6 +551,8 @@ window.Aura.Storage = (function () {
   const validWorkout = (w) => isObj(w) && /^\d{4}-\d{2}-\d{2}$/.test(w.date) && Array.isArray(w.exercises);
   const cleanWorkout = (w) => ({
     ...w,
+    title: String(w.title || ''),
+    minutes: Number(w.minutes) || 0,
     exercises: w.exercises.filter((e) => isObj(e) && Array.isArray(e.sets)).map((e) => ({
       id: String(e.id),
       sets: e.sets.filter(isObj).map((s) => ({ kg: Number(s.kg) || null, reps: Number(s.reps) || null }))
@@ -479,7 +572,8 @@ window.Aura.Storage = (function () {
           if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || !isObj(v[d])) return;
           const log = coerceNumbers({ water: 0, steps: 0, sleep: 0, activity: 0, screenTimeMin: 0 }, v[d]);
           ['weight', 'mood', 'energy'].forEach((f) => { log[f] = Number(log[f]) || null; });
-          ['habits', 'meals', 'gratitude'].forEach((f) => { if (!Array.isArray(log[f])) log[f] = []; });
+          ['habits', 'meals', 'gratitude', 'habitsOff'].forEach((f) => { if (!Array.isArray(log[f])) log[f] = []; });
+          log.meals = log.meals.filter((x) => typeof x === 'string' || isObj(x)).map((x) => (isObj(x) ? normalizeMeal(x) : x));
           next[k][d] = log;
         });
       } else if (k in DEFAULTS) {
@@ -487,7 +581,9 @@ window.Aura.Storage = (function () {
         if (k === 'activeSession') continue;
         if (Array.isArray(def)) {
           if (!Array.isArray(v)) return false;
-          next[k] = k === 'workoutLogs' ? v.filter(validWorkout).map(cleanWorkout) : v;
+          next[k] = k === 'workoutLogs' ? v.filter(validWorkout).map(cleanWorkout)
+            : k === 'habits' ? v.filter((h) => isObj(h) && h.id && h.title).map((h) => ({ ...h, id: String(h.id), title: String(h.title) }))
+              : v;
         } else if (isObj(def)) {
           if (!isObj(v)) return false;
           next[k] = coerceNumbers(def, { ...def, ...v });
@@ -533,6 +629,13 @@ window.Aura.Storage = (function () {
     isLogged,
     getWeightSeries,
     toggleHabit,
+    normalizeMeal,
+    addMeal,
+    nutritionTotals,
+    nutritionTargets,
+    autoHabitLabel,
+    syncAutoHabits,
+    defaultHabits,
     getHabitStreak,
     getDailyProgressPercent,
     exportAll,

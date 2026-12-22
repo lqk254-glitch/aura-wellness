@@ -285,6 +285,7 @@ window.Aura.App = (function () {
     const S = window.Aura.Storage;
     applyTheme(S.get('theme') || 'light');
 
+    S.syncAutoHabits();
     const healthSynced = window.Aura.Sync ? window.Aura.Sync.ingestHealthUrlParams() : null;
 
     const sidebarNav = document.getElementById('sidebar-nav');

@@ -1493,3 +1493,42 @@ summary { cursor: pointer; padding: 6px 0; }
   color: var(--text-secondary);
 }
 .session-steps code { word-break: break-word; }
+
+/* =========================================================
+   v1.9.0 — Dinh dưỡng, Lịch sử tập, Thói quen
+   ========================================================= */
+
+/* Card cài đặt: 1 cột trên iPhone; mã / link dài luôn xuống dòng trong khung */
+@media (max-width: 639px) {
+  .grid-2.grid-stack { grid-template-columns: minmax(0, 1fr); }
+}
+code { overflow-wrap: anywhere; }
+
+.nutri-row { display: flex; flex-direction: column; gap: 6px; }
+.nutri-value { font-size: 13.5px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.nutri-value b { font-size: 17px; color: var(--text); }
+.nutri-track { position: relative; height: 10px; }
+[data-theme="dark"] .nutri-track { background: var(--border-strong); }
+/* Vạch bắt đầu vùng calo mục tiêu */
+.nutri-mark { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--surface-solid); }
+
+.meal-row { padding: 10px 12px; }
+.meal-name { font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+.meal-del { color: var(--danger); font-weight: 600; padding: 10px 4px 10px 10px; flex-shrink: 0; }
+.quick-foods { display: flex; gap: 8px; overflow-x: auto; margin: 0 -20px; padding: 2px 20px; scrollbar-width: none; }
+.quick-foods::-webkit-scrollbar { display: none; }
+.quick-foods .chip { flex-shrink: 0; }
+@media (min-width: 880px) { .quick-foods { flex-wrap: wrap; margin: 0; padding: 0; } }
+.meal-form { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; }
+.meal-form [name="meal"] { grid-column: 1 / -1; }
+.meal-form .input { min-width: 0; }
+
+.history-item summary { display: flex; flex-direction: column; gap: 3px; padding: 0; list-style: none; }
+.history-item summary::-webkit-details-marker { display: none; }
+.history-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; font-size: 14.5px; }
+.pr-badge { display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0; }
+.pr-icon { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+.habit-row { display: flex; flex-direction: column; gap: 8px; padding: 10px; }
+.habit-auto { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-secondary); min-height: 28px; }
+.habit-auto input { width: 18px; height: 18px; accent-color: var(--sage); }

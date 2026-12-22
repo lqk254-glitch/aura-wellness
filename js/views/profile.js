@@ -127,7 +127,7 @@ window.Aura.Views.Profile = (function () {
         <section class="card stack-sm">
           <div class="section-eyebrow">Cài đặt PWA đa thiết bị</div>
           <h2 class="section-title">📱 Cài Aura lên iPhone & 💻 Mac</h2>
-          <div class="grid-2">
+          <div class="grid-2 grid-stack">
             <div class="card-soft stack-xs" style="font-size:13.3px;">
               <strong>Trên iPhone (Safari):</strong>
               <div>1. Mở đường dẫn HTTPS của Aura bằng trình duyệt <strong>Safari</strong>.</div>
@@ -161,7 +161,7 @@ window.Aura.Views.Profile = (function () {
             </div>
           ` : ''}
 
-          <div class="grid-2">
+          <div class="grid-2 grid-stack">
             <div class="card-soft stack-xs" style="font-size:13px;">
               <strong>Từ Apple Health trên iPhone:</strong>
               <div>Phím tắt sao chép số liệu, bạn mở Aura và dán. Cách này dùng được với app đã thêm vào màn hình chính.</div>
@@ -193,7 +193,7 @@ window.Aura.Views.Profile = (function () {
             <span class="badge">AES-256-GCM</span>
           </div>
 
-          <div class="grid-2">
+          <div class="grid-2 grid-stack">
             <div class="field">
               <label>Mật khẩu mã hóa (không bao giờ rời khỏi máy)</label>
               <input class="input" type="password" id="vault-passphrase" placeholder="Nhập mật khẩu để khóa / mở khóa">
@@ -204,7 +204,7 @@ window.Aura.Views.Profile = (function () {
             </div>
           </div>
 
-          <div class="grid-2">
+          <div class="grid-2 grid-stack">
             <div class="field">
               <label>Private Gist ID (tự tạo sau lần đẩy đầu tiên)</label>
               <input class="input" id="cloud-gist-id" placeholder="Tự động điền sau lần đẩy lên mây" value="${esc(cloud.gistId || '')}">
@@ -236,7 +236,7 @@ window.Aura.Views.Profile = (function () {
             <span class="badge badge-muted">Đã hỗ trợ Offline</span>
           </div>
           <div class="tiny">Trợ lý Aura mặc định chạy mượt không cần mạng dựa trên hồ sơ của Khanh. Nếu muốn kết nối API LLM (OpenAI / tương thích), nhập cấu hình tại đây:</div>
-          <div class="grid-2">
+          <div class="grid-2 grid-stack">
             <div class="field">
               <label>API Endpoint URL</label>
               <input class="input" name="apiEndpoint" placeholder="https://api.openai.com/v1/chat/completions" value="${esc(ai.apiEndpoint || '')}">
@@ -317,6 +317,7 @@ window.Aura.Views.Profile = (function () {
         });
         // Sửa cân nặng ở Hồ sơ = một lần cân hôm nay, để hai nơi luôn khớp nhau
         if (kg >= 40 && kg <= 300 && kg !== before.weightKg) S.updateDayLog({ weight: kg });
+        S.syncAutoHabits();
         window.Aura.App.toast('Đã lưu hồ sơ của Khanh ✓');
         rerender();
         if (S.get('profile').city !== before.city) window.Aura.App.refreshWeather();

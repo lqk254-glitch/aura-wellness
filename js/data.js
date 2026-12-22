@@ -349,6 +349,22 @@ window.Aura.Data = (function () {
     { id: 'm12', slot: 'Bữa phụ', name: 'Sữa đậu nành không đường (300ml) + 1 quả chuối', en: 'Năng lượng trước khi tập', veg: true, allergens: ['đậu nành'], kcal: 210, protein: 12 }
   ];
 
+  // Món quen thuộc để thêm nhanh. Calo & đạm là ước tính cho một khẩu phần thường gặp.
+  const QUICK_FOODS = [
+    { name: 'Phở bò (1 tô)', kcal: 450, protein: 28 },
+    { name: 'Bún bò Huế (1 tô)', kcal: 550, protein: 30 },
+    { name: 'Bún chả (1 phần)', kcal: 530, protein: 28 },
+    { name: 'Cơm tấm sườn (1 dĩa)', kcal: 620, protein: 32 },
+    { name: 'Cơm gà (1 dĩa)', kcal: 600, protein: 35 },
+    { name: 'Bánh mì thịt (1 ổ)', kcal: 430, protein: 18 },
+    { name: 'Cơm trắng (1 chén)', kcal: 200, protein: 4 },
+    { name: 'Ức gà chín (100g)', kcal: 165, protein: 31 },
+    { name: 'Trứng luộc (1 quả)', kcal: 75, protein: 6 },
+    { name: 'Whey (1 muỗng)', kcal: 120, protein: 24 },
+    { name: 'Chuối (1 quả)', kcal: 105, protein: 1 },
+    { name: 'Cà phê sữa đá (1 ly)', kcal: 130, protein: 2 }
+  ];
+
   const ENCOURAGEMENTS = [
     'Những lựa chọn nhỏ nhưng đều đặn mỗi ngày luôn mạnh hơn nỗ lực bộc phát. Chỉ cần 20 phút hôm nay cũng đã tạo khác biệt.',
     'Sự thay đổi diễn ra âm thầm: từng lít nước, từng buổi đi bộ và từng giấc ngủ sâu đều đang cộng dồn cho bạn.',
@@ -364,6 +380,7 @@ window.Aura.Data = (function () {
     EXERCISES,
     WEEKLY_TEMPLATE,
     MEALS,
+    QUICK_FOODS,
     ENCOURAGEMENTS,
     getAdjustedWeeklyPlan,
     getOutfitRecommendation,

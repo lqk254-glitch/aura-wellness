@@ -224,9 +224,10 @@ window.Aura.Views.Home = (function () {
                   <div class="section-eyebrow">Duy trì đều đặn</div>
                   <h2 class="section-title">Thói quen hằng ngày</h2>
                 </div>
-                <span class="badge">✦ ${streak} ngày</span>
+                <button class="btn btn-soft btn-sm" id="btn-edit-habits">Chỉnh sửa</button>
               </div>
               <div class="stack-xs">
+                ${habits.length ? '' : '<div class="tiny">Chưa có thói quen nào — chạm Chỉnh sửa để thêm.</div>'}
                 ${habits.map((h) => {
                   const done = (todayLog.habits || []).includes(h.id);
                   return `
@@ -234,7 +235,7 @@ window.Aura.Views.Home = (function () {
                       <div class="check-box">${done ? '✓' : ''}</div>
                       <div style="flex:1;">
                         <div class="check-title">${esc(h.title)}</div>
-                        <div class="check-meta">${esc(h.category)}</div>
+                        <div class="check-meta">${esc(h.category || 'Cá nhân')}${h.auto !== false && S.autoHabitLabel(h.id) ? ` · tự đánh dấu khi ${S.autoHabitLabel(h.id)}` : ''}</div>
                       </div>
                     </div>
                   `;
@@ -333,6 +334,8 @@ window.Aura.Views.Home = (function () {
         rerender();
       });
     });
+
+    root.querySelector('#btn-edit-habits').addEventListener('click', () => window.Aura.Views.Habits.open());
 
     root.querySelectorAll('[data-habit-toggle]').forEach((el) => {
       el.addEventListener('click', () => {

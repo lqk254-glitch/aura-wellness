@@ -76,7 +76,8 @@ window.Aura.Views.Session = (function () {
       .map((id) => ({ id, sets: state.logs[id] }));
     if (!exercises.length) return;
     window.Aura.Storage.update('workoutLogs', (l) => [...l, {
-      date: state.date, title: state.title, minutes: Math.round(state.activeMs / 60000), exercises
+      date: state.date, title: state.title, minutes: Math.round(state.activeMs / 60000), exercises,
+      ...(state.light ? { light: true } : {})
     }].slice(-400));
   }
 
@@ -94,7 +95,7 @@ window.Aura.Views.Session = (function () {
     if (!resumed) {
       if (state) saveLog(state);
       S.set('activeSession', null);
-      state = { key, date: today, title: title || list[0].name, idx: 0, logs: {}, activeMs: 0 };
+      state = { key, date: today, title: title || list[0].name, idx: 0, logs: {}, activeMs: 0, light };
     }
 
     let phase = 'work'; // work | rest | done
@@ -265,6 +266,7 @@ window.Aura.Views.Session = (function () {
       $('#s-reps-field').hidden = !usesReps(e);
       $('#s-inputs-label').textContent = resting || isDone ? 'Hiệp vừa xong' : 'Hiệp này';
       $('#s-prev').textContent = lastSummary(e.id);
+      $('#s-suggest').textContent = light ? '' : window.Aura.Views.History.suggestText(e);
       $('#s-sets').innerHTML = done.map((s, i) => `<span class="badge badge-muted">${i + 1}. ${setText(e, s)}</span>`).join('');
 
       $('#s-list').innerHTML = list.length < 2 ? '' : list.map((x, i) => `
@@ -308,18 +310,20 @@ window.Aura.Views.Session = (function () {
     function finish() {
       if (phase !== 'done') bankTime();
       let minutes = 10;
+      let prCount = 0;
       if (hasSets()) {
         // Tập không bật đồng hồ thì ước tính theo số hiệp
         const est = list.reduce((a, e) => a + sets(e).length * (e.durationSec + e.restSec), 0) * 1000;
         state.activeMs = Math.max(state.activeMs, est * 0.6);
         minutes = Math.max(1, Math.round(state.activeMs / 60000));
         saveLog(state);
+        prCount = window.Aura.Views.History.analyze(S.get('workoutLogs')).broken.pop().length;
       }
       S.set('activeSession', null);
       S.updateDayLog((l) => ({ ...l, activity: (l.activity || 0) + minutes, workoutDone: true }));
       finished = true;
       App.closeModal();
-      App.toast(`Đã lưu buổi tập (+${minutes} phút vận động)`);
+      App.toast(prCount ? `Đã lưu buổi tập · ${prCount} kỷ lục mới!` : `Đã lưu buổi tập (+${minutes} phút vận động)`);
       App.render();
     }
 
@@ -362,6 +366,7 @@ window.Aura.Views.Session = (function () {
               <input id="s-reps" type="number" inputmode="numeric" min="0" max="200" placeholder="0"></label>
           </div>
           <div class="tiny" id="s-prev"></div>
+          <div class="tiny" id="s-suggest" style="color:var(--text-secondary);"></div>
           <div class="row-wrap"><span id="s-sets" class="row-wrap"></span>
             <button class="tiny" id="s-undo" style="padding:8px; font-weight:600;">Xóa hiệp cuối</button></div>
         </div>

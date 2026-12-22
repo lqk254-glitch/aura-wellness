@@ -1,7 +1,7 @@
 # Aura — Ứng dụng Sống khỏe & Phong cách Cá nhân (PWA)
 
 **Live Demo:** https://aura-khanh.vercel.app  
-**Version:** `v1.8.0` (Phase 1 + Phase 2 + Phase 3)  
+**Version:** `v1.9.0` (Phase 1 + Phase 2 + Phase 3)  
 **Target Devices:** iPhone (Safari "Add to Home Screen") & macOS (Safari "Add to Dock" / Chrome PWA)  
 **Tech Stack:** Zero-dependency Vanilla HTML5 / CSS3 / ES6+ JavaScript, Service Worker (offline-first, Safari redirect-safe), `localStorage`, Web Crypto API (`AES-256-GCM`), Open-Meteo Free Weather API.
 
@@ -17,7 +17,7 @@
 aura/
 ├── index.html              # App shell, mobile header, desktop sidebar, 5-tab bottom nav
 ├── manifest.json           # Cấu hình PWA (start_url: "./", standalone)
-├── sw.js                   # Service Worker v1.8.0 (cache-first static, network-first navigate, chống redirect Safari)
+├── sw.js                   # Service Worker v1.9.0 (cache-first static, network-first navigate, chống redirect Safari)
 ├── vercel.json             # Cấu hình tĩnh cho Vercel (không dùng cleanUrls để tránh lỗi 308 trên Safari)
 ├── server.rb               # Local HTTP server dùng Ruby tích hợp trên macOS (port 8080)
 ├── start-aura.command      # Shortcut click đúp chạy nhanh trên macOS
@@ -39,11 +39,17 @@ aura/
         ├── style.js        # Phong cách: Thời tiết trực tiếp, Gợi ý outfit, Tủ đồ ảo có ảnh, Studio Selfie kiểu tóc & Skincare
         ├── progress.js     # Tiến độ: Thống kê so tuần trước, Biểu đồ ngang gradient 7 ngày, Báo cáo tuần, Lịch tháng
         ├── profile.js      # Hồ sơ: Monogram K cành lá, Form 2 cột, Cài PWA, Apple Health, Két AES-256, Cấu hình AI
+        ├── session.js      # Buổi tập có hướng dẫn: đếm giờ, ghi kg × số lần
+        ├── history.js      # Lịch sử tập, kỷ lục cá nhân, gợi ý tăng tiến
+        ├── weight.js       # Biểu đồ cân nặng & dự báo
+        ├── habits.js       # Thêm / sửa / xóa thói quen
+        ├── health.js       # Dán số liệu Apple Health
         └── assistant.js    # Trợ lý Aura chat tiếng Việt (chạy offline rule-based + tùy chọn API LLM)
 ```
 
 ## Chạy cục bộ trên Mac
 ```bash
+node --test       # chạy toàn bộ kiểm thử (Node 20+, không cần cài gì thêm)
 ruby server.rb
 # Mở http://localhost:8080
 ```

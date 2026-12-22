@@ -27,6 +27,67 @@ window.Aura.Views.Wellness = (function () {
     medRunning = false;
   }
 
+  const vi = (n) => n.toLocaleString('vi-VN');
+
+  // ---- Calo & Đạm hôm nay ----
+  function renderNutritionProgress(log, profile) {
+    const S = window.Aura.Storage;
+    const t = S.nutritionTargets(profile);
+    const sum = S.nutritionTotals(log);
+    const kcalNote = sum.kcal < t.kcalLow ? `Còn ${vi(t.kcalLow - sum.kcal)} kcal tới vùng mục tiêu`
+      : sum.kcal <= t.kcalHigh ? 'Đang trong vùng mục tiêu' : `Vượt vùng mục tiêu ${vi(sum.kcal - t.kcalHigh)} kcal`;
+    const proteinNote = sum.protein < t.protein ? `Còn ${vi(t.protein - sum.protein)}g` : 'Đã đủ đạm hôm nay';
+    const row = (label, value, goal, unit, max, color, note, mark) => `
+      <div class="nutri-row">
+        <div class="row-between"><strong>${label}</strong><span class="nutri-value"><b>${vi(value)}</b> / ${goal}${unit}</span></div>
+        <div class="progress-track nutri-track" role="progressbar" aria-label="${label}" aria-valuemin="0" aria-valuemax="${max}" aria-valuenow="${Math.min(value, max)}" aria-valuetext="${vi(value)}${unit}. ${note}">
+          <div class="progress-fill" style="width:${Math.min(100, (value / max) * 100).toFixed(1)}%; background:${color};"></div>
+          ${mark ? `<span class="nutri-mark" style="left:${mark.toFixed(1)}%;"></span>` : ''}
+        </div>
+        <div class="tiny">${note}</div>
+      </div>`;
+    return `
+      <section class="card stack-sm" id="nutrition-today">
+        <h2 class="section-title">Dinh dưỡng hôm nay</h2>
+        ${row('Calo', sum.kcal, `${vi(t.kcalLow)}–${vi(t.kcalHigh)}`, ' kcal', t.kcalHigh, sum.kcal > t.kcalHigh ? 'var(--activity)' : 'var(--sage)', kcalNote, (t.kcalLow / t.kcalHigh) * 100)}
+        ${row('Đạm', sum.protein, vi(t.protein), 'g', t.protein, 'var(--water)', proteinNote)}
+        ${sum.unknown ? `<div class="tiny">${sum.unknown} món chưa có số calo nên chưa được cộng.</div>` : ''}
+        <div class="tiny">Ước tính theo hồ sơ ${vi(profile.weightKg)}kg → ${vi(profile.targetWeightKg)}kg, tự điều chỉnh khi cân nặng thay đổi.</div>
+      </section>`;
+  }
+
+  function renderMealLog(log) {
+    const S = window.Aura.Storage;
+    const meals = (log.meals || []).map(S.normalizeMeal);
+    return `
+      <section class="card stack-sm">
+        <div class="row-between">
+          <h2 class="section-title">Nhật ký bữa ăn (${meals.length})</h2>
+          <button class="btn btn-soft btn-sm" data-add-water-meal="0.3">+300ml nước</button>
+        </div>
+        <div class="stack-xs">
+          ${meals.length ? meals.map((m, idx) => `
+            <div class="row-between card-soft meal-row">
+              <div style="min-width:0;">
+                <div class="meal-name">${esc(m.name)}</div>
+                <div class="tiny">${[m.time, m.kcal === null ? 'chưa có calo' : `${vi(m.kcal)} kcal`, m.protein === null ? '' : `${vi(m.protein)}g đạm`].filter(Boolean).join(' · ')}</div>
+              </div>
+              <button class="tiny meal-del" data-del-meal="${idx}" aria-label="Xóa ${esc(m.name)}">Xóa</button>
+            </div>`).join('') : '<div class="tiny">Chưa ghi bữa nào. Chạm một món bên dưới để thêm nhanh.</div>'}
+        </div>
+        <div class="quick-foods" role="group" aria-label="Thêm nhanh món Việt">
+          ${window.Aura.Data.QUICK_FOODS.map((q, i) => `<button class="chip" data-quick-food="${i}">${q.name} <span class="tiny">${q.kcal}</span></button>`).join('')}
+        </div>
+        <form id="custom-meal-form" class="meal-form">
+          <input class="input" name="meal" maxlength="120" aria-label="Tên món" placeholder="Món khác, vd: Bún riêu" required>
+          <input class="input" name="kcal" type="number" inputmode="numeric" min="0" max="5000" aria-label="Calo, không bắt buộc" placeholder="kcal">
+          <input class="input" name="protein" type="number" inputmode="decimal" min="0" max="400" step="0.1" aria-label="Đạm (gam), không bắt buộc" placeholder="Đạm (g)">
+          <button class="btn btn-primary" type="submit">Thêm</button>
+        </form>
+        <div class="tiny">Số trên món thêm nhanh là kcal ước tính cho một khẩu phần. Kcal và đạm khi nhập tay không bắt buộc.</div>
+      </section>`;
+  }
+
   // ---- BƯỚC 5.1: DINH DƯỠNG ----
   function renderNutrition() {
     const S = window.Aura.Storage;
@@ -47,6 +108,10 @@ window.Aura.Views.Wellness = (function () {
 
     return `
       <div class="stack-md">
+        ${renderNutritionProgress(log, profile)}
+
+        ${renderMealLog(log)}
+
         <section class="card stack-sm">
           <div class="row-between">
             <div>
@@ -62,10 +127,9 @@ window.Aura.Views.Wellness = (function () {
             `).join('')}
             <input class="input" id="allergy-input" style="max-width:240px; padding:7px 11px; font-size:13px;" placeholder="Tránh dị ứng (vd: sữa, tôm, đậu nành)" value="${esc(allergyFilter)}">
           </div>
-          <div class="tiny">Tối ưu cho lộ trình ${profile.weightKg}kg → ${profile.targetWeightKg}kg (giảm mỡ & giữ cơ): ~1.950–2.100 kcal · ~140g đạm/ngày.</div>
         </section>
 
-        <div class="grid-2">
+        <div class="grid-2 grid-stack">
           ${slots.map((slot) => {
             const items = filteredMeals.filter((m) => m.slot === slot);
             return `
@@ -75,9 +139,9 @@ window.Aura.Views.Wellness = (function () {
                   <div class="card-soft stack-xs">
                     <div style="font-weight:600; font-size:13.8px;">${m.name}</div>
                     <div class="tiny">${m.en}</div>
-                    <div class="row-between" style="margin-top:4px;">
+                    <div class="row-wrap" style="margin-top:4px; justify-content:space-between;">
                       <span class="badge badge-muted">${m.kcal} kcal · ${m.protein}g đạm</span>
-                      <button class="btn btn-soft btn-sm" data-log-meal="${m.name}">+ Ghi nhận</button>
+                      <button class="btn btn-soft btn-sm" data-log-meal="${m.id}" aria-label="Thêm ${m.name} vào nhật ký">Thêm vào nhật ký</button>
                     </div>
                   </div>
                 `).join('')}
@@ -86,50 +150,27 @@ window.Aura.Views.Wellness = (function () {
           }).join('')}
         </div>
 
-        <div class="grid-home-split">
-          <section class="card stack-sm">
-            <div class="row-between">
-              <h3 class="section-title">Nhật ký bữa ăn hôm nay (${(log.meals || []).length})</h3>
-              <button class="btn btn-soft btn-sm" data-add-water-meal="0.3">+300ml nước</button>
-            </div>
-            <div class="stack-xs">
-              ${(log.meals || []).length === 0
-                ? '<div class="tiny">Chưa ghi nhận bữa nào hôm nay. Bấm "+ Ghi nhận" ở trên hoặc nhập tay bên dưới.</div>'
-                : (log.meals || []).map((m, idx) => `
-                  <div class="row-between card-soft" style="padding:10px 12px;">
-                    <span style="font-size:13.5px;">🍽️ ${esc(m)}</span>
-                    <button class="tiny" data-del-meal="${idx}" style="color:var(--danger); font-weight:600;">Xóa</button>
-                  </div>
-                `).join('')}
-            </div>
-            <form id="custom-meal-form" class="row" style="margin-top:6px;">
-              <input class="input" name="meal" placeholder="Thêm món ăn khác (vd: Bún bò ít béo)" required>
-              <button class="btn btn-primary btn-sm" type="submit">Thêm</button>
-            </form>
-          </section>
-
-          <section class="card stack-sm">
-            <div class="row-between">
-              <h3 class="section-title">🛒 Danh sách đi chợ</h3>
-              <span class="tiny">Đã mua ${grocery.filter((g) => g.done).length}/${grocery.length}</span>
-            </div>
-            <div class="stack-xs">
-              ${grocery.map((g) => `
-                <div class="check-item ${g.done ? 'done' : ''}" data-groc-toggle="${esc(g.id)}">
-                  <div class="check-box">${g.done ? '✓' : ''}</div>
-                  <div style="flex:1;">
-                    <div class="check-title">${esc(g.name)}</div>
-                    <div class="check-meta">${esc(g.category)}</div>
-                  </div>
+        <section class="card stack-sm">
+          <div class="row-between">
+            <h3 class="section-title">🛒 Danh sách đi chợ</h3>
+            <span class="tiny">Đã mua ${grocery.filter((g) => g.done).length}/${grocery.length}</span>
+          </div>
+          <div class="stack-xs">
+            ${grocery.map((g) => `
+              <div class="check-item ${g.done ? 'done' : ''}" data-groc-toggle="${esc(g.id)}">
+                <div class="check-box">${g.done ? '✓' : ''}</div>
+                <div style="flex:1;">
+                  <div class="check-title">${esc(g.name)}</div>
+                  <div class="check-meta">${esc(g.category)}</div>
                 </div>
-              `).join('')}
-            </div>
-            <form id="grocery-add-form" class="row" style="margin-top:6px;">
-              <input class="input" name="item" placeholder="Thêm thực phẩm cần mua..." required>
-              <button class="btn btn-soft btn-sm" type="submit">+ Thêm</button>
-            </form>
-          </section>
-        </div>
+              </div>
+            `).join('')}
+          </div>
+          <form id="grocery-add-form" class="row" style="margin-top:6px;">
+            <input class="input" name="item" placeholder="Thêm thực phẩm cần mua..." required>
+            <button class="btn btn-soft btn-sm" type="submit">+ Thêm</button>
+          </form>
+        </section>
       </div>
     `;
   }
@@ -154,9 +195,18 @@ window.Aura.Views.Wellness = (function () {
 
     root.querySelectorAll('[data-log-meal]').forEach((b) => {
       b.addEventListener('click', () => {
-        const meal = b.dataset.logMeal;
-        S.updateDayLog((l) => ({ ...l, meals: [...(l.meals || []), meal] }));
-        window.Aura.App.toast('Đã ghi nhận bữa ăn 🥗');
+        const meal = window.Aura.Data.MEALS.find((m) => m.id === b.dataset.logMeal);
+        S.addMeal(meal);
+        window.Aura.App.toast(`Đã thêm · ${meal.kcal} kcal, ${meal.protein}g đạm`);
+        rerender();
+      });
+    });
+
+    root.querySelectorAll('[data-quick-food]').forEach((b) => {
+      b.addEventListener('click', () => {
+        const food = window.Aura.Data.QUICK_FOODS[Number(b.dataset.quickFood)];
+        S.addMeal(food);
+        window.Aura.App.toast(`Đã thêm ${food.name}`);
         rerender();
       });
     });
@@ -186,9 +236,10 @@ window.Aura.Views.Wellness = (function () {
     if (customMealForm) {
       customMealForm.addEventListener('submit', (e) => {
         e.preventDefault();
-        const val = new FormData(customMealForm).get('meal').trim();
-        if (!val) return;
-        S.updateDayLog((l) => ({ ...l, meals: [...(l.meals || []), val] }));
+        const fd = new FormData(customMealForm);
+        const name = fd.get('meal').trim();
+        if (!name) return;
+        S.addMeal({ name, kcal: fd.get('kcal'), protein: fd.get('protein') });
         window.Aura.App.toast('Đã thêm bữa ăn 🍽️');
         rerender();
       });

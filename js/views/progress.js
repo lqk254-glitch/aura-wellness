@@ -162,6 +162,7 @@ window.Aura.Views.Progress = (function () {
     const daysInMonth = new Date(year, month + 1, 0).getDate();
     const todayKey = S.getTodayKey();
     const selLog = logs[selectedDate];
+    const selFood = selLog ? S.nutritionTotals(selLog) : null;
 
     const calCells = [];
     for (let b = 0; b < firstDow; b++) calCells.push('<div></div>');
@@ -314,7 +315,8 @@ window.Aura.Views.Progress = (function () {
                 <div><strong>Thói quen đã xong:</strong> ${(selLog.habits || []).length}</div>
                 <div><strong>Hoàn thành bài tập:</strong> ${selLog.workoutDone ? 'Có ✓' : 'Nghỉ / Chưa tập'}</div>
                 ${selLog.recovery ? `<div><strong>Phục hồi:</strong> ${esc(selLog.recovery)}</div>` : ''}
-                ${(selLog.meals || []).length ? `<div><strong>Bữa ăn:</strong> ${esc(selLog.meals.join(' · '))}</div>` : ''}
+                ${(selLog.meals || []).length ? `<div><strong>Bữa ăn:</strong> ${esc(selLog.meals.map((x) => S.normalizeMeal(x).name).join(' · '))}</div>` : ''}
+                ${selFood && selFood.kcal ? `<div><strong>Tổng ghi nhận:</strong> ${selFood.kcal.toLocaleString('vi-VN')} kcal · ${selFood.protein}g đạm</div>` : ''}
               </div>
             ` : '<div class="muted">Chưa có dữ liệu ghi nhận vào ngày này.</div>'}
           </section>
