@@ -1,4 +1,4 @@
-const CACHE_NAME = 'aura-pwa-v1.9.0';
+const CACHE_NAME = 'aura-pwa-v1.10.0';
 // Phải trùng với ?v=... trong index.html
 const VERSION = CACHE_NAME.replace('aura-pwa-v', '');
 const ASSETS = [
@@ -28,6 +28,38 @@ const ASSETS = [
   './js/views/assistant.js',
   './js/app.js'
 ].map((a) => (/\.(css|js)$/.test(a) ? `${a}?v=${VERSION}` : a));
+
+// Ảnh mẫu nằm ở bộ nhớ đệm riêng, giữ qua các phiên bản để không phải tải lại mỗi lần cập nhật.
+// Thay ảnh thì đặt tên file mới (hoặc tăng số ở IMAGE_CACHE).
+const IMAGE_CACHE = 'aura-images-v1';
+const IMAGES = [
+  './img/hair/crew-taper.jpg',
+  './img/hair/ivy-league.jpg',
+  './img/hair/side-part.jpg',
+  './img/hair/side-swept.jpg',
+  './img/hair/textured-crop.jpg',
+  './img/hair/textured-quiff.jpg',
+  './img/hair/two-block.jpg',
+  './img/look/casual-1.jpg',
+  './img/look/casual-2.jpg',
+  './img/look/casual-3.jpg',
+  './img/look/formal-1.jpg',
+  './img/look/formal-2.jpg',
+  './img/look/formal-3.jpg',
+  './img/look/smart-1.jpg',
+  './img/look/smart-2.jpg',
+  './img/look/smart-3.jpg'
+];
+
+// Tải các ảnh còn thiếu; lỗi ảnh không được làm hỏng việc cài app
+async function cacheImages() {
+  const cache = await caches.open(IMAGE_CACHE);
+  await Promise.allSettled(IMAGES.map(async (src) => {
+    if (await cache.match(src)) return;
+    const res = await fetch(src);
+    if (res.ok && !res.redirected) await cache.put(src, res);
+  }));
+}
 
 // Tạo bản Response sạch không dính cờ redirected (khắc phục triệt để lỗi Safari iOS/Mac)
 async function cleanResponse(response) {
@@ -60,12 +92,13 @@ self.addEventListener('install', (event) => {
 
 self.addEventListener('message', (event) => {
   if (event.data === 'SKIP_WAITING') self.skipWaiting();
+  if (event.data === 'CACHE_IMAGES') event.waitUntil(cacheImages());
 });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k.startsWith('aura-pwa-') && k !== CACHE_NAME).map((k) => caches.delete(k)))
+      Promise.all(keys.filter((k) => /^aura-(pwa|images)-/.test(k) && k !== CACHE_NAME && k !== IMAGE_CACHE).map((k) => caches.delete(k)))
     ).then(() => self.clients.claim())
   );
 });
@@ -91,6 +124,8 @@ async function handleAsset(request) {
   const cache = await caches.open(CACHE_NAME);
   const cached = await cache.match(request);
   if (cached && !cached.redirected) return cached;
+  const image = await (await caches.open(IMAGE_CACHE)).match(request);
+  if (image) return image;
   try {
     return await fetch(request);
   } catch (err) {

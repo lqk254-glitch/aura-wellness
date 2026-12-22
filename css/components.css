@@ -1531,4 +1531,62 @@ code { overflow-wrap: anywhere; }
 
 .habit-row { display: flex; flex-direction: column; gap: 8px; padding: 10px; }
 .habit-auto { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-secondary); min-height: 28px; }
-.habit-auto input { width: 18px; height: 18px; accent-color: var(--sage); }
+.habit-auto input { width: 18px; height: 18px; }
+
+/* ---- v1.10.0 — Ảnh thật cho tủ đồ, lookbook & kiểu tóc ---- */
+.line-icon { width: 24px; height: 24px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+/* Ẩn input file nhưng vẫn dùng được bằng bàn phím và trình đọc màn hình */
+.file-hidden { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+label:has(> .file-hidden) { position: relative; cursor: pointer; }
+label:has(> .file-hidden:focus-visible) { outline: 2px solid var(--sage); outline-offset: 2px; }
+
+.photo-drop { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 18px; border: 1.5px dashed var(--border-strong); border-radius: var(--radius-md); background: var(--sage-tint); transition: border-color 0.2s, background 0.2s; }
+.photo-drop.dragging { border-color: var(--sage); background: var(--sage-soft); }
+.photo-drop.has-photo { border-style: solid; }
+.photo-drop .photo-drop-main { display: flex; flex-direction: column; align-items: center; gap: 5px; width: 100%; text-align: center; color: var(--text); }
+.photo-drop-main .line-icon { width: 32px; height: 32px; color: var(--sage); }
+.photo-drop-main strong { font-size: 15px; }
+.photo-drop-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.photo-preview { width: 150px; height: 150px; object-fit: cover; border-radius: var(--radius-sm); }
+.photo-drop:not(.has-photo) .photo-preview, .photo-drop:not(.has-photo) .when-photo, .photo-drop.has-photo .when-empty { display: none; }
+
+.item-placeholder { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; color: var(--text-secondary); background: var(--bg-subtle); background: linear-gradient(135deg, color-mix(in srgb, var(--item, var(--sage)) 20%, transparent), color-mix(in srgb, var(--item, var(--sage)) 42%, transparent)), var(--bg-subtle); }
+.item-placeholder .line-icon { width: 44px; height: 44px; stroke-width: 1.3; }
+.wardrobe-thumb .thumb-photo-btn { position: absolute; right: 6px; bottom: 6px; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; border-radius: 50%; color: var(--sage-dark); background: var(--surface-solid); border: 1px solid var(--border-strong); }
+.thumb-photo-btn .line-icon { width: 20px; height: 20px; }
+
+.outfit-board { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.outfit-board figure, .lookbook figure { margin: 0; min-width: 0; }
+.board-photo { aspect-ratio: 1; overflow: hidden; border-radius: var(--radius-md); border: 1px solid var(--border); }
+.board-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.board-cell figcaption { display: flex; flex-direction: column; padding: 6px 2px 0; font-size: 13.5px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+
+.sample-photo { position: relative; aspect-ratio: 4 / 5; overflow: hidden; display: flex; align-items: center; justify-content: center; color: var(--text-muted); background: var(--bg-subtle); border-radius: var(--radius-md); }
+.sample-photo .line-icon { width: 40px; height: 40px; stroke-width: 1.3; }
+.sample-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+a.btn { text-decoration: none; }
+/* Nhãn nằm trên ảnh thật nên cần nền đặc */
+.wardrobe-thumb .badge { background: var(--surface-solid); border: 1px solid var(--border-strong); }
+.lookbook { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.lookbook figcaption { padding-top: 6px; }
+
+.hair-grid { display: grid; gap: 14px; }
+.hair-card { display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface-elevated); }
+.hair-card .sample-photo { border-radius: 0; }
+.hair-body { display: flex; flex-direction: column; align-items: flex-start; gap: 9px; padding: 14px; font-size: 14px; line-height: 1.5; }
+.hair-body h4, .hair-body p { margin: 0; }
+.hair-body h4 { font-size: 16px; }
+.hair-body p { color: var(--text-secondary); }
+.barber-note { width: 100%; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--sage-tint); }
+.barber-note strong { display: block; font-size: 12.5px; color: var(--sage-dark); }
+@media (max-width: 639px) {
+  .lookbook, .hair-grid { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; margin: 0 -20px; padding: 0 20px; scroll-padding: 0 20px; scrollbar-width: none; }
+  .lookbook::-webkit-scrollbar, .hair-grid::-webkit-scrollbar { display: none; }
+  .hair-card { flex: 0 0 82%; scroll-snap-align: start; }
+  .lookbook figure { flex: 0 0 62%; scroll-snap-align: start; }
+}
+@media (min-width: 640px) {
+  .outfit-board { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .hair-grid { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+  .hair-card { max-width: 380px; }
+}

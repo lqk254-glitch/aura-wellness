@@ -219,6 +219,25 @@ window.Aura.Data = (function () {
     });
   }
 
+  // Ảnh mẫu thật, lưu sẵn trong app (nguồn: img/CREDITS.md)
+  const LOOKBOOK = {
+    smart: [
+      { img: 'img/look/smart-1.jpg', caption: 'Sơ mi xanh Sage + quần kem' },
+      { img: 'img/look/smart-2.jpg', caption: 'Polo xanh Navy' },
+      { img: 'img/look/smart-3.jpg', caption: 'Polo xanh + quần xám nhạt' }
+    ],
+    formal: [
+      { img: 'img/look/formal-1.jpg', caption: 'Vest Navy + sơ mi trắng' },
+      { img: 'img/look/formal-2.jpg', caption: 'Sơ mi xanh nhạt + quần be' },
+      { img: 'img/look/formal-3.jpg', caption: 'Vest tối màu + cà vạt sọc' }
+    ],
+    casual: [
+      { img: 'img/look/casual-1.jpg', caption: 'Áo thun trơn + jeans xanh' },
+      { img: 'img/look/casual-2.jpg', caption: 'Áo thun trắng + jeans đậm' },
+      { img: 'img/look/casual-3.jpg', caption: 'Áo thun trắng + jeans ống đứng' }
+    ]
+  };
+
   // Bước 4.1 — Gợi ý trang phục theo thời tiết Việt Nam & vóc dáng 174cm / 95kg
   function getOutfitRecommendation(ctx, profile) {
     const weather = ctx.weather || 'Nóng ẩm (32°C VN)';
@@ -233,6 +252,7 @@ window.Aura.Data = (function () {
 
     let look = {
       title: 'Smart-Casual Xanh Sage Thoáng Mát',
+      lookbook: LOOKBOOK.smart,
       styleTag: requestedStyle,
       top: 'Áo Polo Pique xanh Navy đứng form hoặc Sơ mi Linen-Cotton xanh Sage (mở 1 cúc cổ tạo đường chữ V gọn gàng)',
       bottom: 'Quần Chino ống đứng màu kem đá hoặc xám than (cạp vừa, gấu chạm nhẹ cổ chân)',
@@ -256,6 +276,7 @@ window.Aura.Data = (function () {
       look = {
         ...look,
         title: 'Chuyên Nghiệp & Hiện Đại',
+        lookbook: LOOKBOOK.formal,
         top: isCool
           ? 'Áo sơ mi Oxford xanh nhạt thoáng khí + Áo Blazer xám than không độn cứng'
           : 'Áo sơ mi Poplin trắng hoặc xanh nhạt sắc nét (có thể xắn gọn ngang cẳng tay khi di chuyển)',
@@ -273,6 +294,7 @@ window.Aura.Data = (function () {
       look = {
         ...look,
         title: 'Tối Giản Năng Động Hằng Ngày',
+        lookbook: LOOKBOOK.casual,
         top: isRain
           ? 'Áo thun Cotton dày xám than / xanh rêu + Áo khoác mỏng trượt nước'
           : 'Áo thun Cotton dày (220gsm+) xanh Sage hoặc trắng ngà dáng Boxy vừa vai (giữ phom vai rất đẹp)',
@@ -291,44 +313,101 @@ window.Aura.Data = (function () {
     return look;
   }
 
-  // Bước 4.3 — Gợi ý kiểu tóc
-  function getHairstyleRecommendations(g) {
-    const recs = [];
-    const face = g.faceShape || 'Tròn / Trái xoan';
-
-    if (face.includes('Tròn')) {
-      recs.push({
-        name: 'Textured Quiff + Mid-Taper gọn hai bên',
-        why: 'Tạo độ phồng tự nhiên ở đỉnh đầu và cắt gọn sát hai bên mai giúp gương mặt trông thon dài và góc cạnh hơn.',
-        styling: 'Sấy nhẹ phần mái hướng lên trong 45 giây, vuốt lượng sáp mờ (matte clay) bằng hạt đậu — giữ nếp tốt khi trời ẩm Việt Nam.'
-      });
-      recs.push({
-        name: 'Side Part gọn / Executive Taper',
-        why: 'Đường ngôi chéo tạo điểm nhấn sắc sảo cho xương gò má, cực hợp cả đồ Smart Casual lẫn Formal công sở.',
-        styling: 'Dùng sáp nhẹ trên tóc hơi ẩm, chải ngôi lệch tự nhiên 7/3.'
-      });
-    } else if (face.includes('Vuông')) {
-      recs.push({
-        name: 'Textured Crop / Short Ivy League',
-        why: 'Tôn đường quai hàm nam tính, cực kỳ mát mẻ trong mùa hè Việt Nam.',
-        styling: 'Xịt nhẹ sea-salt spray và dùng tay tạo texture (chưa tới 2 phút).'
-      });
-    } else {
-      recs.push({
-        name: 'Modern Comma / Two-Block Taper mềm',
-        why: 'Cân đối tự nhiên, chuyển đổi linh hoạt giữa môi trường công sở và đi chơi cuối tuần.',
-        styling: 'Để khô tự nhiên hoặc sấy nhẹ với kem tạo kiểu mờ.'
-      });
-    }
-
-    recs.push({
-      name: 'Short Crew Taper tự nhiên',
-      why: 'Ít tốn công chăm sóc nhất, thoải mái khi ra mồ hôi tập luyện và luôn gọn gàng.',
-      styling: 'Lau khô khăn bông + chút sáp mờ nhẹ nếu cần.'
+  /**
+   * Phối một bộ Áo + Quần + Giày + Phụ kiện. Tránh món mới mặc, và đổi món so với bộ trước nếu có thể.
+   * Chỉ dùng lại món mới mặc khi loại đó không còn món nào khác. Loại chưa có món nào thì item = null.
+   */
+  function pickOutfit(wardrobe, previousIds = [], random = Math.random) {
+    return ['top', 'bottom', 'shoes', 'accessory'].map((category) => {
+      const all = wardrobe.filter((i) => i.category === category);
+      const fresh = all.filter((i) => !i.wornRecently);
+      const pool = fresh.length ? fresh : all;
+      const different = pool.filter((i) => !previousIds.includes(i.id));
+      const from = different.length ? different : pool;
+      return { category, item: from[Math.floor(random() * from.length)] || null };
     });
-
-    return recs;
   }
+
+  // Bước 4.3 — Kiểu tóc theo dáng mặt & độ dài. Ảnh lưu sẵn trong app (nguồn: img/CREDITS.md)
+  const HAIR_LENGTHS = ['Ngắn', 'Ngắn – Trung bình', 'Trung bình', 'Dài'];
+  const ROUND = 'Tròn / Trái xoan';
+  const OVAL = 'Trái xoan';
+  const SQUARE = 'Vuông';
+  const HEART = 'Trái tim / Kim cương';
+  const HAIRSTYLES = [
+    {
+      id: 'textured-crop', name: 'Textured Crop', img: 'img/hair/textured-crop.jpg',
+      faces: [ROUND, SQUARE, HEART], lengths: ['Ngắn', 'Ngắn – Trung bình'],
+      why: 'Đỉnh có texture và hai bên gọn giúp mặt trông thon hơn, rất mát cho mùa hè.',
+      barberNote: 'Taper fade gọn 2 bên, đỉnh để 4–5cm tỉa layer tạo độ phồng, mái cắt ngắn trên chân mày.',
+      styling: 'Xịt nhẹ sea-salt spray, dùng tay vò tạo texture (chưa tới 2 phút).',
+      query: 'asian men textured crop haircut'
+    },
+    {
+      id: 'textured-quiff', name: 'Textured Quiff + Mid Taper', img: 'img/hair/textured-quiff.jpg',
+      faces: [ROUND, OVAL, SQUARE], lengths: ['Ngắn – Trung bình', 'Trung bình'],
+      why: 'Phần mái dựng tạo chiều cao, giúp gương mặt dài và góc cạnh hơn.',
+      barberNote: 'Mid taper 2 bên, đỉnh để 6–7cm, mái dài hơn đỉnh một chút, tỉa texture bằng kéo để dễ dựng.',
+      styling: 'Sấy mái hướng lên 45 giây, vuốt sáp mờ (matte clay) bằng hạt đậu.',
+      query: 'asian men textured quiff mid taper haircut'
+    },
+    {
+      id: 'ivy-league', name: 'Short Ivy League', img: 'img/hair/ivy-league.jpg',
+      faces: [ROUND, OVAL, SQUARE], lengths: ['Ngắn', 'Ngắn – Trung bình'],
+      why: 'Gọn gàng, lịch sự, hợp cả công sở lẫn thời tiết nóng.',
+      barberNote: 'Cắt gọn 2 bên nhưng không quá trắng, đỉnh 3–4cm, mái trước dài hơn đỉnh một chút để vuốt nhẹ lên.',
+      styling: 'Chút sáp mờ, vuốt mái lên và lệch nhẹ sang một bên.',
+      query: 'asian men ivy league haircut'
+    },
+    {
+      id: 'side-part', name: 'Side Part Fade', img: 'img/hair/side-part.jpg',
+      faces: [ROUND, OVAL, SQUARE], lengths: ['Ngắn – Trung bình', 'Trung bình'],
+      why: 'Đường ngôi lệch tạo điểm nhấn sắc nét, hợp Smart Casual lẫn Formal.',
+      barberNote: 'Fade vừa 2 bên, đỉnh để 5–6cm chải lệch 7/3, đường ngôi theo nếp tóc tự nhiên (cạo rãnh ngôi hay không tùy bạn).',
+      styling: 'Thoa sáp nhẹ khi tóc hơi ẩm, chải lệch 7/3.',
+      query: 'asian men side part fade haircut'
+    },
+    {
+      id: 'two-block', name: 'Two-Block / Comma Hair nhẹ', img: 'img/hair/two-block.jpg',
+      faces: [ROUND, OVAL, HEART], lengths: ['Trung bình', 'Dài'],
+      why: 'Mái mềm và hai bên gọn cân lại tỷ lệ gương mặt, trông trẻ trung.',
+      barberNote: 'Two-Block thoáng gáy, 2 bên cắt gọn phía dưới, đỉnh và mái để 8–10cm tỉa tầng, rẽ ngôi 6/4 hoặc 7/3.',
+      styling: 'Sấy phồng chân tóc, cuộn nhẹ mái, dùng kem tạo kiểu mờ.',
+      query: 'korean two block comma hair men'
+    },
+    {
+      id: 'side-swept', name: 'Side Swept cổ điển', img: 'img/hair/side-swept.jpg',
+      faces: [ROUND, OVAL, SQUARE, HEART], lengths: ['Trung bình', 'Dài'],
+      why: 'Giữ được độ dài, vuốt lệch ra sau làm lộ trán nên gương mặt thoáng và dài hơn.',
+      barberNote: 'Giữ đỉnh 8–10cm, tỉa mỏng bớt cho nhẹ, 2 bên cắt bằng kéo gọn sát tai, gáy tém thấp.',
+      styling: 'Sấy từ trước ra sau và lệch một bên, giữ nếp bằng sáp mờ.',
+      query: 'asian men side swept medium hair'
+    },
+    {
+      id: 'crew-taper', name: 'Short Crew Taper', img: 'img/hair/crew-taper.jpg',
+      faces: [OVAL, SQUARE, HEART], lengths: ['Ngắn'],
+      why: 'Ít phải chăm nhất, thoải mái khi tập ra mồ hôi.',
+      barberNote: 'Taper thấp 2 bên và gáy, đỉnh để 2–3cm cắt đều, viền trán giữ tự nhiên.',
+      styling: 'Lau khô là xong, thêm chút sáp mờ nếu cần.',
+      query: 'asian men short crew cut taper'
+    }
+  ];
+
+  // Kiểu hợp dáng mặt, đúng độ dài xếp trước. `lengthHint` báo khi cần cắt ngắn hơn hoặc nuôi dài thêm.
+  function getHairstyleRecommendations(g) {
+    const face = HAIRSTYLES.some((h) => h.faces.includes(g.faceShape)) ? g.faceShape : ROUND;
+    const want = Math.max(0, HAIR_LENGTHS.indexOf(g.hairLength));
+    const scored = HAIRSTYLES.filter((h) => h.faces.includes(face)).map((h) => {
+      const gaps = h.lengths.map((l) => HAIR_LENGTHS.indexOf(l) - want);
+      const gap = gaps.reduce((a, b) => (Math.abs(b) < Math.abs(a) ? b : a));
+      return { ...h, gap, lengthHint: gap < 0 ? 'Cần cắt ngắn hơn' : gap > 0 ? 'Cần nuôi dài thêm' : '' };
+    }).sort((a, b) => Math.abs(a.gap) - Math.abs(b.gap));
+    const exact = scored.filter((h) => h.gap === 0);
+    return exact.length >= 2 ? exact : scored.slice(0, 2);
+  }
+
+  const imageSearchUrl = (q) => `https://www.google.com/search?tbm=isch&q=${encodeURIComponent(q)}`;
+  const pinterestUrl = (q) => `https://www.pinterest.com/search/pins/?q=${encodeURIComponent(q)}`;
 
   // Bước 5.1 — Thực đơn món Việt lành mạnh (giàu đạm, kiểm soát calo)
   const MEALS = [
@@ -384,6 +463,12 @@ window.Aura.Data = (function () {
     ENCOURAGEMENTS,
     getAdjustedWeeklyPlan,
     getOutfitRecommendation,
-    getHairstyleRecommendations
+    getHairstyleRecommendations,
+    HAIR_LENGTHS,
+    HAIRSTYLES,
+    LOOKBOOK,
+    pickOutfit,
+    imageSearchUrl,
+    pinterestUrl
   };
 })();

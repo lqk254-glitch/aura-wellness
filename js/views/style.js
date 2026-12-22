@@ -12,23 +12,28 @@ window.Aura.Views.Style = (function () {
   const esc = window.Aura.esc;
   let activeSub = 'outfit';
   let wardrobeFilter = 'all';
-  let generatedCombo = null;
+  let generatedCombo = null; // [{ category, id }]
+  let draft = {}; // món đồ đang nhập dở, giữ lại nếu màn hình vẽ lại sau khi mở camera
   let showFaceGuide = true;
   let selfieAiReport = '';
 
-  function compressImage(file, maxSize = 360) {
+  // Nén ảnh trước khi lưu để không tràn localStorage. Chặn cả chiều cao cho ảnh dọc rất dài.
+  function compressImage(file, maxWidth = 500, quality = 0.75) {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
+      reader.onerror = () => reject(new Error('Không đọc được file'));
       reader.onload = (ev) => {
         const img = new Image();
         img.onload = () => {
-          const scale = Math.min(1, maxSize / Math.max(img.width, img.height));
+          const scale = Math.min(1, maxWidth / img.width, (maxWidth * 1.6) / img.height);
           const canvas = document.createElement('canvas');
-          canvas.width = Math.round(img.width * scale);
-          canvas.height = Math.round(img.height * scale);
+          canvas.width = Math.max(1, Math.round(img.width * scale));
+          canvas.height = Math.max(1, Math.round(img.height * scale));
           const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#ffffff'; // PNG nền trong suốt không bị thành nền đen
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
           ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-          resolve(canvas.toDataURL('image/jpeg', 0.72));
+          resolve(canvas.toDataURL('image/jpeg', quality));
         };
         img.onerror = () => reject(new Error('Ảnh không đọc được'));
         img.src = ev.target.result;
@@ -36,6 +41,37 @@ window.Aura.Views.Style = (function () {
       reader.readAsDataURL(file);
     });
   }
+
+  async function readPhoto(file) {
+    try {
+      return await compressImage(file);
+    } catch (_e) {
+      window.Aura.App.toast('Không đọc được ảnh này — thử ảnh JPG hoặc PNG', true);
+      return '';
+    }
+  }
+
+  const ICONS = {
+    top: '<path d="M20.38 3.46L16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z"/>',
+    bottom: '<path d="M6 3h12l-1 18h-4l-1-9-1 9H7L6 3z"/>',
+    shoes: '<path d="M3 16c0-2 1-3 3-3h4l3-4 2 2 4 1c1.2.4 2 1.4 2 2.7V17a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-1z"/>',
+    accessory: '<circle cx="12" cy="12" r="5"/><path d="M9 7l1-4h4l1 4M9 17l1 4h4l1-4"/>',
+    camera: '<path d="M4 8h3l1.6-2.4h6.8L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.4"/>',
+    image: '<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-4 3.5 2.5L16 12l4.5 4"/>'
+  };
+  const icon = (name, cls = 'line-icon') => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name] || ICONS.top}</svg>`;
+  const CAT_LABEL = { top: 'Áo', bottom: 'Quần', shoes: 'Giày', accessory: 'Phụ kiện' };
+
+  // Ảnh thật của món đồ; chưa có ảnh thì dùng icon trên nền màu của món
+  const itemVisual = (item) => (item.photo
+    ? `<img src="${esc(item.photo)}" alt="${esc(item.name)}">`
+    : `<div class="item-placeholder" style="--item:${esc(item.color)};">${icon(item.category)}</div>`);
+
+  // Ảnh mẫu có sẵn icon phía sau, lộ ra khi ảnh không tải được
+  const samplePhoto = (src, alt, fallback) => `
+    <div class="sample-photo">${icon(fallback)}<img src="./${src}" alt="${esc(alt)}" loading="lazy" decoding="async" data-sample-img></div>`;
+
+  const searchLink = (url, label, cls = 'btn-soft') => `<a class="btn ${cls} btn-sm" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${label}</a>`;
 
   // ---- BƯỚC 4.1 + 8.1: GỢI Ý OUTFIT THEO THỜI TIẾT ----
   function renderOutfitTab() {
@@ -70,7 +106,7 @@ window.Aura.Views.Style = (function () {
                 </div>
               </div>
             </div>
-            <button class="btn btn-outline btn-sm" id="btn-sync-weather" style="background:rgba(255,255,255,0.45);">Cập nhật</button>
+            <button class="btn btn-outline btn-sm" id="btn-sync-weather">Cập nhật</button>
           </div>
           <div class="row-wrap" style="gap:7px;">
             ${cities.map((c) => `
@@ -157,6 +193,22 @@ window.Aura.Views.Style = (function () {
             <strong>Thời tiết:</strong> ${look.weatherNote}
           </div>
         </section>
+
+        <section class="card stack-sm">
+          <div>
+            <h3 class="section-title">Ảnh mẫu tham khảo</h3>
+            <div class="tiny">Cùng phong cách ${esc(look.styleTag)}, không nhất thiết trùng từng món ở trên.</div>
+          </div>
+          <div class="lookbook">
+            ${look.lookbook.map((p) => `
+              <figure>${samplePhoto(p.img, p.caption, 'top')}<figcaption class="tiny">${esc(p.caption)}</figcaption></figure>
+            `).join('')}
+          </div>
+          <div class="row-wrap">
+            ${searchLink(D.imageSearchUrl(`outfit nam ${look.title}`), 'Tìm thêm mẫu tương tự', 'btn-primary')}
+            ${searchLink(D.pinterestUrl(`outfit nam ${look.title}`), 'Xem trên Pinterest')}
+          </div>
+        </section>
       </div>
     `;
   }
@@ -168,14 +220,15 @@ window.Aura.Views.Style = (function () {
     const favOutfits = S.get('favoriteOutfits');
     const cats = [
       { id: 'all', label: `Tất cả (${wardrobe.length})` },
-      { id: 'top', label: '👕 Áo' },
-      { id: 'bottom', label: '👖 Quần' },
-      { id: 'shoes', label: '👟 Giày' },
-      { id: 'accessory', label: '⌚ Phụ kiện' }
+      { id: 'top', label: 'Áo' },
+      { id: 'bottom', label: 'Quần' },
+      { id: 'shoes', label: 'Giày' },
+      { id: 'accessory', label: 'Phụ kiện' }
     ];
     const filtered = wardrobeFilter === 'all' ? wardrobe : wardrobe.filter((w) => w.category === wardrobeFilter);
-    const catEmoji = { top: '👕', bottom: '👖', shoes: '👟', accessory: '⌚' };
-    const catLabel = { top: 'Áo', bottom: 'Quần', shoes: 'Giày', accessory: 'Phụ kiện' };
+    const combo = generatedCombo && generatedCombo.map((c) => ({ category: c.category, item: wardrobe.find((w) => w.id === c.id) || null }));
+    const reused = combo && combo.some((c) => c.item && c.item.wornRecently);
+    const option = (value, label, current) => `<option value="${value}" ${current === value ? 'selected' : ''}>${label}</option>`;
 
     return `
       <div class="stack-md">
@@ -185,22 +238,23 @@ window.Aura.Views.Style = (function () {
               <div class="section-eyebrow">Tận dụng tủ đồ sẵn có</div>
               <h2 class="section-title">Phối đồ tự động từ tủ của bạn</h2>
             </div>
-            <button class="btn btn-primary btn-sm" id="btn-gen-combo">🎲 Phối bộ mới</button>
+            <button class="btn btn-primary btn-sm" id="btn-gen-combo">Phối bộ mới</button>
           </div>
 
-          ${generatedCombo ? `
-            <div class="card-soft stack-sm" style="border-left:3px solid var(--sage);">
-              <div class="row-between">
-                <strong>✨ Bộ phối mới (ưu tiên đồ chưa mặc gần đây)</strong>
-                <button class="btn btn-soft btn-sm" id="btn-save-combo">♥ Lưu bộ này</button>
-              </div>
-              <div class="row-wrap">
-                ${generatedCombo.map((it) => `
-                  <span class="swatch"><span class="swatch-dot" style="background:${esc(it.color)};"></span>${catEmoji[it.category] || ''} ${esc(it.name)}</span>
-                `).join('')}
-              </div>
+          ${combo ? `
+            <div class="outfit-board">
+              ${combo.map(({ category, item }) => `
+                <figure class="board-cell">
+                  <div class="board-photo">${item ? itemVisual(item) : `<div class="item-placeholder">${icon(category)}</div>`}</div>
+                  <figcaption><span class="tiny">${CAT_LABEL[category]}</span>${item ? esc(item.name) : 'Chưa có món nào'}</figcaption>
+                </figure>
+              `).join('')}
             </div>
-          ` : '<div class="tiny">Nhấn "Phối bộ mới" để Aura tự chọn Áo + Quần + Giày + Phụ kiện từ tủ đồ của Khanh.</div>'}
+            <div class="row-between">
+              <span class="tiny">${reused ? 'Có món mới mặc gần đây vì loại đó không còn món khác.' : 'Không có món nào mới mặc gần đây.'}</span>
+              <button class="btn btn-soft btn-sm" id="btn-save-combo" style="flex-shrink:0;">♥ Lưu bộ này</button>
+            </div>
+          ` : '<div class="tiny">Aura chọn Áo + Quần + Giày + Phụ kiện từ tủ của bạn và tránh những món mới mặc gần đây.</div>'}
         </section>
 
         <form id="wardrobe-add-form" class="card stack-sm">
@@ -208,33 +262,44 @@ window.Aura.Views.Style = (function () {
           <div class="grid-2">
             <div class="field">
               <label>Tên món đồ</label>
-              <input class="input" name="name" placeholder="VD: Áo sơ mi Linen xanh rêu" required>
+              <input class="input" name="name" placeholder="VD: Áo sơ mi Linen xanh rêu" value="${esc(draft.name || '')}" required>
             </div>
             <div class="field">
               <label>Phân loại</label>
               <select class="select" name="category">
-                <option value="top">Áo (Top)</option>
-                <option value="bottom">Quần (Bottom)</option>
-                <option value="shoes">Giày (Shoes)</option>
-                <option value="accessory">Phụ kiện (Accessory)</option>
+                ${Object.keys(CAT_LABEL).map((c) => option(c, CAT_LABEL[c], draft.category)).join('')}
               </select>
             </div>
             <div class="field">
               <label>Phong cách</label>
               <select class="select" name="style">
-                <option value="Smart casual">Smart casual</option>
-                <option value="Casual">Casual</option>
-                <option value="Formal">Formal</option>
+                ${['Smart casual', 'Casual', 'Formal'].map((v) => option(v, v, draft.style)).join('')}
               </select>
             </div>
             <div class="field">
               <label>Màu sắc chính</label>
-              <input class="input" type="color" name="color" value="#6B8E76" style="height:42px; padding:4px;">
+              <input class="input" type="color" name="color" value="${esc(draft.color || '#6B8E76')}" style="height:42px; padding:4px;">
             </div>
           </div>
           <div class="field">
-            <label>Ảnh chụp món đồ (lưu cục bộ trên máy)</label>
-            <input class="input" type="file" name="photo" accept="image/*">
+            <label>Ảnh món đồ</label>
+            <div class="photo-drop ${draft.photo ? 'has-photo' : ''}" id="wardrobe-drop">
+              <img class="photo-preview" alt="Ảnh món đồ vừa chọn" ${draft.photo ? `src="${esc(draft.photo)}"` : ''}>
+              <label class="photo-drop-main">
+                <input class="file-hidden" type="file" accept="image/*" capture="environment" data-item-photo aria-label="Chụp ảnh món đồ">
+                ${icon('camera')}
+                <strong class="when-empty">Chụp ảnh món đồ</strong>
+                <strong class="when-photo">Chụp lại</strong>
+                <span class="tiny when-empty">Ảnh được thu nhỏ và chỉ lưu trên máy này</span>
+              </label>
+              <div class="photo-drop-actions">
+                <label class="btn btn-outline btn-sm">
+                  <input class="file-hidden" type="file" accept="image/*" data-item-photo aria-label="Chọn ảnh từ thư viện">
+                  Chọn từ thư viện
+                </label>
+                <button class="btn btn-danger-soft btn-sm when-photo" type="button" id="btn-photo-clear">Bỏ ảnh</button>
+              </div>
+            </div>
           </div>
           <button class="btn btn-primary btn-sm" style="align-self:flex-start;" type="submit">+ Thêm vào tủ đồ</button>
         </form>
@@ -248,15 +313,17 @@ window.Aura.Views.Style = (function () {
         <div class="grid-auto">
           ${filtered.map((item) => `
             <div class="wardrobe-card">
-              <div class="wardrobe-thumb" style="${item.photo ? '' : `background:linear-gradient(135deg, ${esc(item.color)}33, ${esc(item.color)}66);`}">
-                ${item.photo
-                  ? `<img src="${esc(item.photo)}" alt="${esc(item.name)}">`
-                  : `<div style="font-size:40px;">${catEmoji[item.category] || '👕'}</div>`}
+              <div class="wardrobe-thumb">
+                ${itemVisual(item)}
+                <label class="thumb-photo-btn">
+                  <input class="file-hidden" type="file" accept="image/*" data-w-photo="${esc(item.id)}" aria-label="${item.photo ? 'Đổi ảnh' : 'Thêm ảnh'} ${esc(item.name)}">
+                  ${icon('camera')}
+                </label>
                 ${item.wornRecently ? '<span class="badge badge-warm" style="position:absolute; top:8px; left:8px;">Mới mặc gần đây</span>' : ''}
               </div>
               <div class="wardrobe-body">
                 <div style="font-weight:650; font-size:14px;">${esc(item.name)}</div>
-                <div class="tiny">${esc(item.style)} · ${catLabel[item.category] || item.category}</div>
+                <div class="tiny">${esc(item.style)} · ${CAT_LABEL[item.category] || esc(item.category)}</div>
                 <div class="row-wrap" style="margin-top:4px;">
                   <button class="btn btn-soft btn-sm" data-w-worn="${esc(item.id)}">${item.wornRecently ? '↺ Bỏ đánh dấu' : '✓ Đã mặc'}</button>
                   <button class="btn btn-outline btn-sm" data-w-fav="${esc(item.id)}">${item.favorite ? '♥' : '♡'}</button>
@@ -387,7 +454,7 @@ window.Aura.Views.Style = (function () {
               <div class="section-eyebrow">Tư vấn kiểu tóc</div>
               <h3 class="section-title">Đặc điểm khuôn mặt & Chất tóc</h3>
             </div>
-            <span class="badge">Gợi ý trực tiếp</span>
+            <span class="badge">Tự cập nhật khi chọn</span>
           </div>
 
           <div class="grid-2">
@@ -424,22 +491,29 @@ window.Aura.Views.Style = (function () {
               </select>
             </div>
           </div>
-          <button class="btn btn-primary btn-sm" style="align-self:flex-start;" type="submit">Cập nhật gợi ý kiểu tóc</button>
 
-          <div class="stack-xs">
-            <div class="section-eyebrow">Kiểu tóc đề xuất cho Khanh</div>
-            ${recs.map((r) => `
-              <div class="card-soft stack-xs">
-                <div style="font-weight:700;">💈 ${r.name}</div>
-                <div style="font-size:13.3px; color:var(--text-secondary);">${r.why}</div>
-                <div class="tiny">✨ Cách vuốt: ${r.styling}</div>
-              </div>
-            `).join('')}
+          <div class="stack-sm">
+            <div class="section-eyebrow">Kiểu tóc hợp với bạn</div>
+            <div class="hair-grid">
+              ${recs.map((r) => `
+                <article class="hair-card">
+                  ${samplePhoto(r.img, `Ảnh mẫu kiểu tóc ${r.name}`, 'image')}
+                  <div class="hair-body">
+                    <h4>${r.name}</h4>
+                    ${r.lengthHint ? `<span class="badge badge-warm">${r.lengthHint}</span>` : ''}
+                    <p>${r.why}</p>
+                    <div class="barber-note"><strong>Nói với thợ</strong>${r.barberNote}</div>
+                    <p class="tiny"><strong>Tạo kiểu:</strong> ${r.styling}</p>
+                    ${searchLink(D.imageSearchUrl(r.query), 'Xem thêm góc chụp')}
+                  </div>
+                </article>
+              `).join('')}
+            </div>
           </div>
         </form>
 
         <!-- Checklist Chăm sóc sáng & tối -->
-        <div class="grid-2">
+        <div class="grid-2 grid-stack">
           <section class="card stack-sm">
             <h3 class="section-title">🌅 Chăm sóc da & Tóc buổi sáng</h3>
             <div class="stack-xs">
@@ -540,17 +614,17 @@ window.Aura.Views.Style = (function () {
       }
     });
 
+    // Lỗi tải ảnh mẫu: ẩn ảnh để lộ icon phía sau
+    root.querySelectorAll('[data-sample-img]').forEach((img) => {
+      img.addEventListener('error', () => { img.hidden = true; });
+    });
+
     const genBtn = root.querySelector('#btn-gen-combo');
     if (genBtn) {
       genBtn.addEventListener('click', () => {
-        const w = S.get('wardrobe');
-        const pick = (cat) => {
-          const fresh = w.filter((i) => i.category === cat && !i.wornRecently);
-          const pool = fresh.length ? fresh : w.filter((i) => i.category === cat);
-          return pool.length ? pool[Math.floor(Math.random() * pool.length)] : null;
-        };
-        generatedCombo = [pick('top'), pick('bottom'), pick('shoes'), pick('accessory')].filter(Boolean);
-        window.Aura.App.toast('Đã phối một bộ đồ mới từ tủ của bạn ✨');
+        const previous = (generatedCombo || []).map((c) => c.id);
+        generatedCombo = window.Aura.Data.pickOutfit(S.get('wardrobe'), previous)
+          .map(({ category, item }) => ({ category, id: item ? item.id : null }));
         rerender();
       });
     }
@@ -558,11 +632,13 @@ window.Aura.Views.Style = (function () {
     const saveComboBtn = root.querySelector('#btn-save-combo');
     if (saveComboBtn && generatedCombo) {
       saveComboBtn.addEventListener('click', () => {
+        const names = generatedCombo.map((c) => S.get('wardrobe').find((w) => w.id === c.id)).filter(Boolean).map((i) => i.name);
+        if (!names.length) return;
         S.update('favoriteOutfits', (list) => [
           {
             id: 'fo_' + Date.now(),
             name: `Bộ phối · ${new Date().toLocaleDateString('vi-VN', { day: 'numeric', month: 'short' })}`,
-            items: generatedCombo.map((i) => i.name),
+            items: names,
             note: 'Tự động phối từ Tủ đồ ảo'
           },
           ...list
@@ -574,34 +650,73 @@ window.Aura.Views.Style = (function () {
 
     const addForm = root.querySelector('#wardrobe-add-form');
     if (addForm) {
-      addForm.addEventListener('submit', async (e) => {
+      const drop = root.querySelector('#wardrobe-drop');
+      const submitBtn = addForm.querySelector('[type="submit"]');
+      const showPhoto = (photo) => {
+        draft.photo = photo;
+        drop.classList.toggle('has-photo', !!photo);
+        const preview = drop.querySelector('.photo-preview');
+        if (photo) preview.src = photo; else preview.removeAttribute('src');
+      };
+      const takePhoto = async (file) => {
+        if (!file) return;
+        submitBtn.disabled = true; // tránh lưu khi ảnh chưa nén xong
+        const photo = await readPhoto(file);
+        submitBtn.disabled = false;
+        if (photo) showPhoto(photo);
+      };
+
+      addForm.addEventListener('input', () => {
+        const { name, category, style, color } = addForm.elements;
+        Object.assign(draft, { name: name.value, category: category.value, style: style.value, color: color.value });
+      });
+      drop.querySelectorAll('[data-item-photo]').forEach((input) => {
+        input.addEventListener('change', async () => {
+          await takePhoto(input.files[0]);
+          input.value = ''; // chọn lại đúng ảnh cũ vẫn nhận
+        });
+      });
+      drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('dragging'); });
+      drop.addEventListener('dragleave', () => drop.classList.remove('dragging'));
+      drop.addEventListener('drop', (e) => {
         e.preventDefault();
-        const fd = new FormData(addForm);
-        const file = fd.get('photo');
-        let photoData = '';
-        if (file && file.size > 0) {
-          try {
-            photoData = await compressImage(file);
-          } catch (_e) {
-            window.Aura.App.toast('Không đọc được ảnh này — thử ảnh JPG hoặc PNG', true);
-            return;
-          }
-        }
+        drop.classList.remove('dragging');
+        takePhoto(e.dataTransfer.files[0]);
+      });
+      root.querySelector('#btn-photo-clear').addEventListener('click', () => showPhoto(''));
+
+      addForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const { name, category, style, color } = addForm.elements;
+        if (!name.value.trim()) return;
         const item = {
           id: 'w_' + Date.now(),
-          name: String(fd.get('name')).trim(),
-          category: fd.get('category'),
-          style: fd.get('style'),
-          color: fd.get('color') || '#6B8E76',
+          name: name.value.trim(),
+          category: category.value,
+          style: style.value,
+          color: color.value || '#6B8E76',
           wornRecently: false,
           favorite: false,
-          photo: photoData
+          photo: draft.photo || ''
         };
-        S.update('wardrobe', (list) => [item, ...list]);
-        window.Aura.App.toast('Đã thêm vào Tủ đồ ảo 👕');
+        // Bộ nhớ đầy: app đã tự báo lỗi, giữ nguyên form để không mất công nhập lại
+        if (!S.set('wardrobe', [item, ...S.get('wardrobe')])) return;
+        draft = {};
+        window.Aura.App.toast('Đã thêm vào Tủ đồ ảo');
         rerender();
       });
     }
+
+    root.querySelectorAll('[data-w-photo]').forEach((input) => {
+      input.addEventListener('change', async () => {
+        const photo = input.files[0] && await readPhoto(input.files[0]);
+        if (!photo) return;
+        const saved = S.set('wardrobe', S.get('wardrobe').map((i) => (i.id === input.dataset.wPhoto ? { ...i, photo } : i)));
+        if (!saved) return;
+        window.Aura.App.toast('Đã lưu ảnh món đồ');
+        rerender();
+      });
+    });
 
     root.querySelectorAll('[data-w-filter]').forEach((b) => {
       b.addEventListener('click', () => {
@@ -711,7 +826,7 @@ window.Aura.Views.Style = (function () {
           } catch (_e) {}
         }
 
-        selfieAiReport = `• Tỷ lệ phù hợp (${g.faceShape} · ${g.hairTexture}): Nên tỉa gọn hai bên mai (fade #1.5–#2) và giữ đỉnh đầu 5–7cm có độ phồng tự nhiên để gương mặt thon gọn, sắc nét.\n• Kiểu tóc số 1 nên dặn thợ cắt: "${recs[0].name}" — dặn tỉa đuổi nhẹ vùng đỉnh bằng kéo để 4 tuần mọc dài vẫn vào nếp.\n• Mẹo khí hậu ẩm Việt Nam: Sấy dựng mái 30 giây + dùng sáp mờ (matte clay), tránh sáp bóng dễ bết.`;
+        selfieAiReport = `• Tỷ lệ phù hợp (${g.faceShape} · ${g.hairTexture}): ${recs[0].why}\n• Kiểu tóc nên thử trước: "${recs[0].name}". Nói với thợ: ${recs[0].barberNote}\n• Mẹo khí hậu ẩm Việt Nam: Sấy dựng mái 30 giây + dùng sáp mờ (matte clay), tránh sáp bóng dễ bết.`;
         window.Aura.App.toast('Đã hoàn tất phân tích kiểu tóc ✨');
         rerender();
       });
@@ -728,8 +843,8 @@ window.Aura.Views.Style = (function () {
 
     const gpForm = root.querySelector('#grooming-profile-form');
     if (gpForm) {
-      gpForm.addEventListener('submit', (e) => {
-        e.preventDefault();
+      gpForm.addEventListener('submit', (e) => e.preventDefault());
+      gpForm.addEventListener('change', () => {
         const fd = new FormData(gpForm);
         S.update('grooming', {
           faceShape: fd.get('faceShape'),
@@ -737,7 +852,6 @@ window.Aura.Views.Style = (function () {
           hairTexture: fd.get('hairTexture'),
           maintenance: fd.get('maintenance')
         });
-        window.Aura.App.toast('Đã cập nhật gợi ý kiểu tóc 💈');
         rerender();
       });
     }

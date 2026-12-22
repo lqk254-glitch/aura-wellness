@@ -107,8 +107,8 @@
   --danger-soft: rgba(224, 127, 123, 0.16);
 
   --text: #F2EFE8;
-  --text-secondary: #A9B8AE;
-  --text-muted: #76867B;
+  --text-secondary: #BCC9C0;
+  --text-muted: #A3B1A8;
   --text-on-sage: #101613;
 
   --shadow-xs: 0 2px 8px rgba(0, 0, 0, 0.25);
@@ -122,6 +122,11 @@
 *, *::before, *::after {
   box-sizing: border-box;
   -webkit-tap-highlight-color: transparent;
+}
+
+/* Thanh trượt & ô đánh dấu theo màu Sage của giao diện hiện tại */
+input[type="range"], input[type="checkbox"] {
+  accent-color: var(--sage);
 }
 
 html, body {

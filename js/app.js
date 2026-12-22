@@ -269,6 +269,8 @@ window.Aura.App = (function () {
         });
       });
     }).catch(() => {});
+    // Lưu ảnh mẫu để xem offline, chạy sau khi app đã mở để không làm chậm việc cài đặt
+    navigator.serviceWorker.ready.then((reg) => reg.active.postMessage('CACHE_IMAGES')).catch(() => {});
   }
 
   function onResume() {
