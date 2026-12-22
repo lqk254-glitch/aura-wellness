@@ -53,7 +53,7 @@ window.Aura.Weather = (function () {
     return { ...VN_CITIES['TP. Hồ Chí Minh'], name: cityName || 'TP. Hồ Chí Minh' };
   }
 
-  async function fetchLiveWeather(cityOverride) {
+  async function fetchLiveWeather(cityOverride, { auto = false } = {}) {
     const S = window.Aura.Storage;
     const profile = S.get('profile');
     const city = cityOverride || profile.city || 'TP. Hồ Chí Minh';
@@ -79,23 +79,34 @@ window.Aura.Weather = (function () {
         icon: info.icon,
         styleBucket: bucket,
         updatedAt: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }),
+        fetchedAt: Date.now(),
         source: 'live'
       };
 
       S.set('liveWeather', snapshot);
-      S.update('styleContext', { weather: bucket });
+      // Không ghi đè lựa chọn thời tiết bạn tự chỉnh trong hôm nay
+      if (!auto || S.get('styleContext').weatherManualDate !== S.getTodayKey()) {
+        S.update('styleContext', { weather: bucket, weatherManualDate: '' });
+      }
       return { ok: true, weather: snapshot };
     } catch (_err) {
+      // Offline: giữ số liệu thật gần nhất của cùng thành phố, không ghi đè bằng ước tính
+      const last = S.get('liveWeather');
+      if (last && last.city === city && (last.source === 'live' || last.source === 'stale')) {
+        const stale = { ...last, source: 'stale' };
+        S.set('liveWeather', stale);
+        return { ok: false, weather: stale };
+      }
       const fallback = {
         city,
         tempC: 31,
         feelsLikeC: 35,
         humidity: 74,
         windKmh: 11,
-        condition: 'Nắng ấm & ẩm (Ước tính offline)',
+        condition: 'Ước tính, chưa có dữ liệu thật',
         icon: '🌤️',
         styleBucket: 'Nóng ẩm (32°C VN)',
-        updatedAt: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }),
+        updatedAt: '',
         source: 'offline-fallback'
       };
       S.set('liveWeather', fallback);
@@ -103,9 +114,20 @@ window.Aura.Weather = (function () {
     }
   }
 
+  // Tự cập nhật khi mở / quay lại app, tối đa 1 lần mỗi giờ. Trả về true nếu có số liệu mới.
+  async function refreshIfStale() {
+    const S = window.Aura.Storage;
+    const last = S.get('liveWeather');
+    const city = S.get('profile').city;
+    const age = Date.now() - ((last && last.fetchedAt) || 0);
+    if (last && last.source === 'live' && last.city === city && age >= 0 && age < 3600000) return false;
+    const res = await fetchLiveWeather(city, { auto: true });
+    return res.ok;
+  }
+
   function getCached() {
     return window.Aura.Storage.get('liveWeather');
   }
 
-  return { VN_CITIES, fetchLiveWeather, getCached };
+  return { VN_CITIES, fetchLiveWeather, refreshIfStale, getCached };
 })();

@@ -6,6 +6,13 @@
 
 window.Aura = window.Aura || {};
 
+// Escape mọi nội dung do người dùng / file nhập / AI cung cấp trước khi chèn vào innerHTML
+window.Aura.esc = function (v) {
+  return String(v === null || v === undefined ? '' : v).replace(/[&<>"']/g, (c) => (
+    { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+  ));
+};
+
 window.Aura.Storage = (function () {
   const PREFIX = 'aura_v1_';
 
@@ -92,6 +99,7 @@ window.Aura.Storage = (function () {
       haircutIntervalDays: 28,
       beardStyle: 'Cạo sạch hoặc để râu ngắn 2mm (giúp đường hàm sắc nét hơn)',
       selfiePhoto: '',
+      checklistDate: isoDate(0),
       morningChecklist: [
         { id: 'gm1', text: 'Sữa rửa mặt dịu nhẹ kiềm dầu (hợp khí hậu ẩm Việt Nam)', done: false },
         { id: 'gm2', text: 'Kem dưỡng ẩm dạng gel mỏng nhẹ + Kem chống nắng SPF 50+', done: false },
@@ -142,7 +150,7 @@ window.Aura.Storage = (function () {
       feelsLikeC: 36,
       humidity: 72,
       windKmh: 12,
-      condition: 'Nắng ấm & ẩm',
+      condition: 'Chưa cập nhật',
       icon: '🌤️',
       styleBucket: 'Nóng ẩm (32°C VN)',
       updatedAt: 'Sẵn sàng đồng bộ',
@@ -181,6 +189,7 @@ window.Aura.Storage = (function () {
       return true;
     } catch (e) {
       console.warn('Lỗi ghi lưu trữ:', key, e);
+      if (window.dispatchEvent) window.dispatchEvent(new Event('aura:storage-error'));
       return false;
     }
   }
@@ -221,57 +230,54 @@ window.Aura.Storage = (function () {
 
   migrateToVietnameseKhanh();
 
-  function seedDailyLogsIfEmpty() {
-    const existing = getRaw('dailyLogs');
-    if (existing && Object.keys(existing).length > 0) return existing;
+  // Bản ≤ 1.6 tự nạp 14 ngày dữ liệu mẫu. Các dòng dưới chỉ dùng để nhận ra những log mẫu
+  // chưa bị chỉnh sửa và gắn cờ `sample` (không xóa), để không tính vào thống kê thật.
+  // [nước, bước, ngủ, cân nặng, vận động, thói quen, bữa ăn]
+  const LEGACY_SAMPLES = new Set([
+    [2, 6200, 6.5, 96.1, 25, ['h_water', 'h_skincare'], ['Phở gà ức', 'Cơm văn phòng ít dầu']],
+    [2.1, 6800, 6.7, 96, 30, ['h_water', 'h_workout', 'h_skincare'], ['Trứng ốp la', 'Cơm gà luộc']],
+    [1.9, 5400, 6, 96, 15, ['h_skincare'], ['Bánh mì trứng', 'Bún chả nạc']],
+    [2.3, 7100, 7, 95.9, 35, ['h_water', 'h_workout', 'h_protein'], ['Yến mạch sữa chua', 'Cơm gạo lứt ức gà']],
+    [2.2, 6900, 6.9, 95.8, 30, ['h_water', 'h_skincare'], ['Phở gà', 'Gỏi cuốn tôm thịt']],
+    [2.4, 7600, 7.2, 95.7, 35, ['h_water', 'h_walk', 'h_workout', 'h_skincare'], ['Trứng luộc', 'Canh chua cá lóc']],
+    [2.3, 6500, 7.1, 95.7, 20, ['h_skincare', 'h_sleep'], ['Bún thịt nướng nạc', 'Salad ức gà']],
+    [2.5, 7400, 6.8, 95.6, 35, ['h_water', 'h_workout', 'h_skincare'], ['Phở gà ức ít bánh', 'Cơm gạo lứt ức gà áp chảo', 'Canh chua cá lóc & rau']],
+    [2.8, 8900, 7.4, 95.5, 45, ['h_water', 'h_walk', 'h_workout', 'h_protein', 'h_skincare'], ['Trứng ốp la & bánh mì nguyên cám', 'Bún thịt nướng ít mỡ', 'Gỏi cuốn tôm thịt']],
+    [2.2, 6100, 6.1, 95.4, 20, ['h_skincare', 'h_protein'], ['Yến mạch sữa chua hạt chia', 'Cơm tấm sườn nạc bỏ bì ít cơm', 'Đậu hũ sốt cà chua']],
+    [3, 9200, 7.8, 95.3, 45, ['h_water', 'h_walk', 'h_workout', 'h_protein', 'h_skincare', 'h_sleep'], ['Bánh mì trứng ốp la + dưa leo', 'Cơm gạo lứt cá hồi áp chảo', 'Salad ức gà mè rang']],
+    [2.7, 8300, 7.2, 95.1, 40, ['h_water', 'h_workout', 'h_protein', 'h_skincare'], ['Phở gà ức ít bánh', 'Cơm gạo lứt bò xào bông cải', 'Sữa chua Hy Lạp & ổi']],
+    [2.6, 7900, 7.1, 95, 35, ['h_water', 'h_walk', 'h_protein', 'h_skincare', 'h_sleep'], ['Trứng luộc + chuối + cà phê đen ít sữa', 'Bún gà xé phay rau răm', 'Cá lóc hấp bầu']],
+    [1.2, 3200, 7.3, 95, 15, ['h_skincare'], ['Trứng ốp la + bánh mì nguyên cám + cà phê đen']]
+  ].map((r) => JSON.stringify(r)));
 
-    const logs = {};
-    const sample = [
-      { off: -13, water: 2.0, steps: 6200, sleep: 6.5, weight: 96.1, mood: 6, energy: 6, activity: 25, workoutDone: true, habits: ['h_water', 'h_skincare'], meals: ['Phở gà ức', 'Cơm văn phòng ít dầu'], feeling: 'normal' },
-      { off: -12, water: 2.1, steps: 6800, sleep: 6.7, weight: 96.0, mood: 7, energy: 6, activity: 30, workoutDone: true, habits: ['h_water', 'h_workout', 'h_skincare'], meals: ['Trứng ốp la', 'Cơm gà luộc'], feeling: 'normal' },
-      { off: -11, water: 1.9, steps: 5400, sleep: 6.0, weight: 96.0, mood: 6, energy: 5, activity: 15, workoutDone: false, habits: ['h_skincare'], meals: ['Bánh mì trứng', 'Bún chả nạc'], feeling: 'tired' },
-      { off: -10, water: 2.3, steps: 7100, sleep: 7.0, weight: 95.9, mood: 7, energy: 7, activity: 35, workoutDone: true, habits: ['h_water', 'h_workout', 'h_protein'], meals: ['Yến mạch sữa chua', 'Cơm gạo lứt ức gà'], feeling: 'normal' },
-      { off: -9,  water: 2.2, steps: 6900, sleep: 6.9, weight: 95.8, mood: 7, energy: 7, activity: 30, workoutDone: false, habits: ['h_water', 'h_skincare'], meals: ['Phở gà', 'Gỏi cuốn tôm thịt'], feeling: 'normal' },
-      { off: -8,  water: 2.4, steps: 7600, sleep: 7.2, weight: 95.7, mood: 7, energy: 7, activity: 35, workoutDone: true, habits: ['h_water', 'h_walk', 'h_workout', 'h_skincare'], meals: ['Trứng luộc', 'Canh chua cá lóc'], feeling: 'normal' },
-      { off: -7,  water: 2.3, steps: 6500, sleep: 7.1, weight: 95.7, mood: 7, energy: 7, activity: 20, workoutDone: false, habits: ['h_skincare', 'h_sleep'], meals: ['Bún thịt nướng nạc', 'Salad ức gà'], feeling: 'normal' },
-      { off: -6, water: 2.5, steps: 7400, sleep: 6.8, weight: 95.6, mood: 7, energy: 7, activity: 35, workoutDone: true, habits: ['h_water', 'h_workout', 'h_skincare'], meals: ['Phở gà ức ít bánh', 'Cơm gạo lứt ức gà áp chảo', 'Canh chua cá lóc & rau'], feeling: 'normal', recovery: 'Giãn cơ nhẹ 10 phút' },
-      { off: -5, water: 2.8, steps: 8900, sleep: 7.4, weight: 95.5, mood: 8, energy: 8, activity: 45, workoutDone: true, habits: ['h_water', 'h_walk', 'h_workout', 'h_protein', 'h_skincare'], meals: ['Trứng ốp la & bánh mì nguyên cám', 'Bún thịt nướng ít mỡ', 'Gỏi cuốn tôm thịt'], feeling: 'energized', recovery: 'Lăn ống thả lỏng bắp chân' },
-      { off: -4, water: 2.2, steps: 6100, sleep: 6.1, weight: 95.4, mood: 6, energy: 5, activity: 20, workoutDone: false, habits: ['h_skincare', 'h_protein'], meals: ['Yến mạch sữa chua hạt chia', 'Cơm tấm sườn nạc bỏ bì ít cơm', 'Đậu hũ sốt cà chua'], feeling: 'tired', recovery: 'Nghỉ phục hồi + đi bộ nhẹ' },
-      { off: -3, water: 3.0, steps: 9200, sleep: 7.8, weight: 95.3, mood: 8, energy: 8, activity: 45, workoutDone: true, habits: ['h_water', 'h_walk', 'h_workout', 'h_protein', 'h_skincare', 'h_sleep'], meals: ['Bánh mì trứng ốp la + dưa leo', 'Cơm gạo lứt cá hồi áp chảo', 'Salad ức gà mè rang'], feeling: 'energized', recovery: 'Giãn khớp vai 8 phút' },
-      { off: -2, water: 2.7, steps: 8300, sleep: 7.2, weight: 95.1, mood: 7, energy: 7, activity: 40, workoutDone: true, habits: ['h_water', 'h_workout', 'h_protein', 'h_skincare'], meals: ['Phở gà ức ít bánh', 'Cơm gạo lứt bò xào bông cải', 'Sữa chua Hy Lạp & ổi'], feeling: 'normal', recovery: 'Giãn lưng mở ngực' },
-      { off: -1, water: 2.6, steps: 7900, sleep: 7.1, weight: 95.0, mood: 8, energy: 7, activity: 35, workoutDone: true, habits: ['h_water', 'h_walk', 'h_protein', 'h_skincare', 'h_sleep'], meals: ['Trứng luộc + chuối + cà phê đen ít sữa', 'Bún gà xé phay rau răm', 'Cá lóc hấp bầu'], feeling: 'normal', recovery: 'Đi bộ tối 15 phút' },
-      { off: 0,  water: 1.2, steps: 3200, sleep: 7.3, weight: 95.0, mood: 8, energy: 7, activity: 15, workoutDone: false, habits: ['h_skincare'], meals: ['Trứng ốp la + bánh mì nguyên cám + cà phê đen'], feeling: 'normal', recovery: '', screenTimeMin: 65, gratitude: [], planChecks: {} }
-    ];
-
-    sample.forEach((s) => {
-      const k = isoDate(s.off);
-      logs[k] = {
-        date: k,
-        water: s.water,
-        steps: s.steps,
-        sleep: s.sleep,
-        weight: s.weight,
-        mood: s.mood,
-        energy: s.energy,
-        activity: s.activity,
-        workoutDone: s.workoutDone,
-        habits: s.habits,
-        meals: s.meals,
-        feeling: s.feeling,
-        recovery: s.recovery || '',
-        screenTimeMin: s.screenTimeMin || 95,
-        gratitude: s.gratitude || [],
-        planChecks: s.planChecks || {}
-      };
+  function flagLegacySamples() {
+    const logs = getRaw('dailyLogs');
+    if (!logs) return;
+    let changed = false;
+    Object.keys(logs).forEach((k) => {
+      const l = logs[k];
+      if (!l || l.sample) return;
+      if (LEGACY_SAMPLES.has(JSON.stringify([l.water, l.steps, l.sleep, l.weight, l.activity, l.habits, l.meals]))) {
+        l.sample = true;
+        changed = true;
+      }
     });
-
-    setRaw('dailyLogs', logs);
-    return logs;
+    if (changed) setRaw('dailyLogs', logs);
   }
 
+  flagLegacySamples();
+
   function get(key) {
-    if (key === 'dailyLogs') return seedDailyLogsIfEmpty();
     const val = getRaw(key);
+    if (key === 'dailyLogs') return val || {};
+    if (key === 'grooming' && val && val.checklistDate !== isoDate(0)) {
+      // Sang ngày mới: bỏ đánh dấu checklist chăm sóc sáng / tối
+      ['morningChecklist', 'nightChecklist'].forEach((f) => {
+        val[f] = (val[f] || []).map((c) => ({ ...c, done: false }));
+      });
+      val.checklistDate = isoDate(0);
+      setRaw(key, val);
+    }
     if (val !== null) return val;
     if (key in DEFAULTS) {
       const copy = JSON.parse(JSON.stringify(DEFAULTS[key]));
@@ -300,43 +306,82 @@ window.Aura.Storage = (function () {
     return isoDate(0);
   }
 
+  function emptyLog(dateKey) {
+    return {
+      date: dateKey,
+      water: 0,
+      steps: 0,
+      sleep: 0,
+      weight: null,
+      mood: null,
+      energy: null,
+      activity: 0,
+      workoutDone: false,
+      habits: [],
+      meals: [],
+      feeling: 'normal',
+      recovery: '',
+      screenTimeMin: 0,
+      gratitude: [],
+      planChecks: {}
+    };
+  }
+
+  // Chỉ đọc: KHÔNG ghi log rỗng vào bộ nhớ (tránh tạo ngày "ảo" làm sai thống kê)
+  function readLog(logs, dateKey) {
+    const l = logs[dateKey];
+    return l && !l.sample ? { ...emptyLog(dateKey), ...l } : emptyLog(dateKey);
+  }
+
   function getDayLog(dateKey = isoDate(0)) {
+    return readLog(get('dailyLogs'), dateKey);
+  }
+
+  // Ngày có ghi nhận thật. Log rỗng do bản cũ tự tạo (tâm trạng 7, mọi thứ = 0) không được tính.
+  function isLogged(l) {
+    if (!l || l.sample) return false;
+    return !!((l.water || 0) > 0 || (l.steps || 0) > 0 || (l.sleep || 0) > 0 || (l.activity || 0) > 0 ||
+      (l.screenTimeMin || 0) > 0 || l.workoutDone || l.weightLogged || l.recovery ||
+      (l.habits || []).length || (l.meals || []).length || (l.gratitude || []).length ||
+      Object.values(l.planChecks || {}).some(Boolean) ||
+      (l.feeling && l.feeling !== 'normal') || (l.mood && l.mood !== 7) || (l.energy && l.energy !== 7));
+  }
+
+  // Các lần cân thật theo thứ tự ngày: [{ date, kg }]
+  function getWeightSeries() {
     const logs = get('dailyLogs');
-    if (!logs[dateKey]) {
-      const profile = get('profile');
-      logs[dateKey] = {
-        date: dateKey,
-        water: 0,
-        steps: 0,
-        sleep: 0,
-        weight: profile.weightKg || 95,
-        mood: 7,
-        energy: 7,
-        activity: 0,
-        workoutDone: false,
-        habits: [],
-        meals: [],
-        feeling: 'normal',
-        recovery: '',
-        screenTimeMin: 0,
-        gratitude: [],
-        planChecks: {}
-      };
-      set('dailyLogs', logs);
+    return Object.keys(logs).sort()
+      .filter((k) => isLogged(logs[k]) && logs[k].weight >= 40 && logs[k].weight <= 300)
+      .map((k) => ({ date: k, kg: Number(logs[k].weight) }));
+  }
+
+  // patches: { 'YYYY-MM-DD': object | (log) => log } — ghi một lần duy nhất
+  function updateDayLogs(patches) {
+    const logs = get('dailyLogs');
+    let weightChanged = false;
+    Object.keys(patches).forEach((dateKey) => {
+      const current = readLog(logs, dateKey);
+      const patch = patches[dateKey];
+      const next = typeof patch === 'function' ? patch(current) : { ...current, ...patch };
+      const gaveWeight = next.weight && (next.weight !== current.weight || (typeof patch === 'object' && patch.weight));
+      if (gaveWeight) {
+        next.weightLogged = true;
+        weightChanged = true;
+      }
+      logs[dateKey] = next;
+    });
+    if (!set('dailyLogs', logs)) return false;
+    if (weightChanged) {
+      // Hồ sơ luôn theo lần cân mới nhất, chỉ khi cân nặng thực sự được nhập
+      const series = getWeightSeries();
+      if (series.length) update('profile', { weightKg: series[series.length - 1].kg });
     }
-    return logs[dateKey];
+    return true;
   }
 
   function updateDayLog(patch, dateKey = isoDate(0)) {
-    const logs = get('dailyLogs');
-    const current = getDayLog(dateKey);
-    const next = typeof patch === 'function' ? patch(current) : { ...current, ...patch };
-    logs[dateKey] = next;
-    set('dailyLogs', logs);
-    if (dateKey === isoDate(0) && next.weight && next.weight > 30) {
-      update('profile', { weightKg: next.weight });
-    }
-    return next;
+    updateDayLogs({ [dateKey]: patch });
+    return getDayLog(dateKey);
   }
 
   function toggleHabit(habitId, dateKey = isoDate(0)) {
@@ -352,10 +397,10 @@ window.Aura.Storage = (function () {
   function getHabitStreak() {
     const logs = get('dailyLogs');
     let streak = 0;
-    for (let i = 0; i < 60; i++) {
+    for (let i = 0; i < 3650; i++) {
       const k = isoDate(-i);
       const log = logs[k];
-      const count = log && Array.isArray(log.habits) ? log.habits.length : 0;
+      const count = log && !log.sample && Array.isArray(log.habits) ? log.habits.length : 0;
       if (count >= 1) {
         streak++;
       } else if (i === 0) {
@@ -382,19 +427,75 @@ window.Aura.Storage = (function () {
     return Math.round(score);
   }
 
-  function exportAll() {
+  // Mặc định loại token / API key. Chỉ bản sao lưu mã hóa mới được kèm khóa bí mật.
+  function exportAll({ includeSecrets = false } = {}) {
     const dump = {};
-    Object.keys(localStorage).forEach((k) => {
-      if (k.startsWith(PREFIX)) {
-        dump[k.slice(PREFIX.length)] = JSON.parse(localStorage.getItem(k));
-      }
+    Object.keys(DEFAULTS).concat('dailyLogs').forEach((k) => {
+      const v = getRaw(k);
+      if (v !== null) dump[k] = v;
     });
+    if (!includeSecrets) {
+      if (dump.aiSettings) dump.aiSettings.apiKey = '';
+      if (dump.cloudSettings) dump.cloudSettings.token = '';
+    }
     return dump;
   }
 
+  const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+
+  // Ép các trường số trong file nhập về đúng kiểu số
+  function coerceNumbers(shape, val) {
+    const out = { ...val };
+    Object.keys(shape).forEach((f) => {
+      if (typeof shape[f] === 'number' && f in out) out[f] = Number(out[f]) || 0;
+    });
+    return out;
+  }
+
+  // Nhập toàn bộ hoặc không gì cả: file sai / bộ nhớ đầy thì khôi phục nguyên trạng
   function importAll(obj) {
-    if (!obj || typeof obj !== 'object') return false;
-    Object.keys(obj).forEach((k) => setRaw(k, obj[k]));
+    if (!isObj(obj)) return false;
+    const next = {};
+    for (const k of Object.keys(obj)) {
+      const v = obj[k];
+      if (k === 'dailyLogs') {
+        if (!isObj(v)) return false;
+        next[k] = {};
+        Object.keys(v).forEach((d) => {
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || !isObj(v[d])) return;
+          const log = coerceNumbers({ water: 0, steps: 0, sleep: 0, activity: 0, screenTimeMin: 0 }, v[d]);
+          ['weight', 'mood', 'energy'].forEach((f) => { log[f] = Number(log[f]) || null; });
+          ['habits', 'meals', 'gratitude'].forEach((f) => { if (!Array.isArray(log[f])) log[f] = []; });
+          next[k][d] = log;
+        });
+      } else if (k in DEFAULTS) {
+        const def = DEFAULTS[k];
+        if (Array.isArray(def)) {
+          if (!Array.isArray(v)) return false;
+          next[k] = v;
+        } else if (isObj(def)) {
+          if (!isObj(v)) return false;
+          next[k] = coerceNumbers(def, { ...def, ...v });
+        } else if (def === null || typeof v === typeof def) {
+          next[k] = v;
+        }
+      }
+    }
+    if (!Object.keys(next).length) return false;
+    // File sao lưu thường không chứa khóa bí mật → giữ khóa đang có trên máy
+    if (next.aiSettings && !next.aiSettings.apiKey) next.aiSettings.apiKey = get('aiSettings').apiKey;
+    if (next.cloudSettings && !next.cloudSettings.token) next.cloudSettings.token = get('cloudSettings').token;
+
+    const before = {};
+    const keys = Object.keys(next);
+    keys.forEach((k) => { before[k] = localStorage.getItem(PREFIX + k); });
+    if (!keys.every((k) => setRaw(k, next[k]))) {
+      keys.forEach((k) => localStorage.removeItem(PREFIX + k));
+      keys.forEach((k) => { if (before[k] !== null) localStorage.setItem(PREFIX + k, before[k]); });
+      return false;
+    }
+    setRaw('migrated_vi_khanh_v1', true);
+    flagLegacySamples();
     return true;
   }
 
@@ -403,7 +504,6 @@ window.Aura.Storage = (function () {
       if (k.startsWith(PREFIX)) localStorage.removeItem(k);
     });
     setRaw('migrated_vi_khanh_v1', true);
-    seedDailyLogsIfEmpty();
   }
 
   return {
@@ -414,6 +514,9 @@ window.Aura.Storage = (function () {
     update,
     getDayLog,
     updateDayLog,
+    updateDayLogs,
+    isLogged,
+    getWeightSeries,
     toggleHabit,
     getHabitStreak,
     getDailyProgressPercent,

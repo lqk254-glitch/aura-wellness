@@ -8,6 +8,7 @@ window.Aura = window.Aura || {};
 window.Aura.Views = window.Aura.Views || {};
 
 window.Aura.Views.Assistant = (function () {
+  const esc = window.Aura.esc;
   const QUICK_PROMPTS = [
     'Hôm nay mình nên mặc gì?',
     'Cho mình bài tập 15 phút tại nhà',
@@ -28,12 +29,13 @@ window.Aura.Views.Assistant = (function () {
     const outfit = D.getOutfitRecommendation(styleCtx, profile);
     const grooming = S.get('grooming');
 
-    if (q.includes('mặc gì') || q.includes('outfit') || q.includes('đồ')) {
-      return `👕 Gợi ý trang phục hôm nay cho ${profile.name} (${styleCtx.weather} · ${styleCtx.occasion}):\n• Áo: ${outfit.top}\n• Quần: ${outfit.bottom}\n• Giày: ${outfit.shoes}\n\n📏 Mẹo tôn dáng (${profile.heightCm}cm / ${profile.weightKg}kg): ${outfit.fitAdvice}`;
-    }
-
+    // Xét "giày" trước "đồ": "Đôi giày nào hợp với đồ hôm nay?" là câu hỏi về giày
     if (q.includes('giày') || q.includes('shoe')) {
       return `👟 Gợi ý chọn giày hợp phong cách của Khanh (Casual / Smart Casual / Formal):\n• Casual & Smart Casual: Sneaker da trắng tối giản — sạch sẽ, dễ phối và giúp chân trông dài hơn khi mặc quần Chino ống đứng.\n• Công sở / Ăn tối / Trời mưa: Loafer da lộn nâu Espresso hoặc giày da tối màu.\n• Với bộ hôm nay (${outfit.title}): Nên đi ${outfit.shoes}.`;
+    }
+
+    if (q.includes('mặc gì') || q.includes('outfit') || /(^|\s)đồ(?!\s*ăn)(?=[\s?!.,]|$)/.test(q)) {
+      return `👕 Gợi ý trang phục hôm nay cho ${profile.name} (${styleCtx.weather} · ${styleCtx.occasion}):\n• Áo: ${outfit.top}\n• Quần: ${outfit.bottom}\n• Giày: ${outfit.shoes}\n\n📏 Mẹo tôn dáng (${profile.heightCm}cm / ${profile.weightKg}kg): ${outfit.fitAdvice}`;
     }
 
     if (q.includes('15') || q.includes('tập') || q.includes('workout')) {
@@ -101,7 +103,7 @@ window.Aura.Views.Assistant = (function () {
     const modeLabel = (ai && ai.apiEndpoint && ai.apiKey) ? 'Đã kết nối AI API (có dự phòng offline)' : 'Chế độ thông minh Offline';
 
     function renderBubbles(history) {
-      return history.map((m) => `<div class="chat-bubble ${m.role}">${m.text}</div>`).join('');
+      return history.map((m) => `<div class="chat-bubble ${m.role === 'user' ? 'user' : 'bot'}">${esc(m.text)}</div>`).join('');
     }
 
     const html = `

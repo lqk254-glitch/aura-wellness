@@ -8,6 +8,7 @@ window.Aura = window.Aura || {};
 window.Aura.Views = window.Aura.Views || {};
 
 window.Aura.Views.Fitness = (function () {
+  const esc = window.Aura.esc;
   let activeSub = 'plan';
   let activeEquipFilter = 'Tất cả';
   let timerInterval = null;
@@ -236,7 +237,7 @@ window.Aura.Views.Fitness = (function () {
       <div class="stack-md">
         <section class="card stack-sm">
           <div class="row-between">
-            <h2 class="section-title">Hôm nay ${profile.name || 'Khanh'} cảm thấy thế nào?</h2>
+            <h2 class="section-title">Hôm nay ${esc(profile.name || 'Khanh')} cảm thấy thế nào?</h2>
             <span class="badge">Tối đa ${profile.freeTimeMins}p</span>
           </div>
           <div class="feeling-grid">
@@ -247,7 +248,7 @@ window.Aura.Views.Fitness = (function () {
               </button>
             `).join('')}
           </div>
-          <div class="tiny">Dụng cụ: ${(profile.homeEquipment || []).join(' · ')} + Ngoài trời</div>
+          <div class="tiny">Dụng cụ: ${esc((profile.homeEquipment || []).join(' · '))} + Ngoài trời</div>
         </section>
 
         <section class="stack-sm">
@@ -334,11 +335,11 @@ window.Aura.Views.Fitness = (function () {
     const S = window.Aura.Storage;
     const profile = S.get('profile');
     const log = S.getDayLog();
-    const bmi = (log.weight / Math.pow((profile.heightCm || 174) / 100, 2)).toFixed(1);
+    const bmi = ((log.weight || profile.weightKg) / Math.pow((profile.heightCm || 174) / 100, 2)).toFixed(1);
 
     return `
       <div class="stack-md">
-        <form id="tracker-form" class="card stack-md">
+        <form id="tracker-form" data-date="${S.getTodayKey()}" class="card stack-md">
           <div class="row-between">
             <div>
               <div class="section-eyebrow">Theo dõi chỉ số hằng ngày</div>
@@ -362,26 +363,26 @@ window.Aura.Views.Fitness = (function () {
             </div>
             <div class="field">
               <label>⚖️ Cân nặng (kg · Mục tiêu ${profile.targetWeightKg}kg)</label>
-              <input class="input" type="number" step="0.1" min="35" max="200" name="weight" value="${log.weight || profile.weightKg}">
+              <input class="input" type="number" step="0.1" min="40" max="300" inputmode="decimal" name="weight" value="${log.weight || ''}" placeholder="Gần nhất: ${profile.weightKg}">
             </div>
             <div class="field">
               <label>🔥 Thời gian vận động (Phút)</label>
               <input class="input" type="number" step="5" min="0" max="300" name="activity" value="${log.activity || 0}">
             </div>
             <div class="field">
-              <label>⚡ Mức năng lượng (1–10): <strong id="lbl-energy">${log.energy || 7}</strong></label>
-              <input type="range" min="1" max="10" name="energy" value="${log.energy || 7}" oninput="document.getElementById('lbl-energy').textContent=this.value">
+              <label>⚡ Mức năng lượng (1–10): <strong id="lbl-energy">${log.energy || 'chưa ghi'}</strong></label>
+              <input type="range" min="1" max="10" name="energy" value="${log.energy || 7}" oninput="this.dataset.touched='1';document.getElementById('lbl-energy').textContent=this.value">
             </div>
           </div>
 
           <div class="field">
-            <label>😊 Điểm tâm trạng (1–10): <strong id="lbl-mood">${log.mood || 7}</strong></label>
-            <input type="range" min="1" max="10" name="mood" value="${log.mood || 7}" oninput="document.getElementById('lbl-mood').textContent=this.value">
+            <label>😊 Điểm tâm trạng (1–10): <strong id="lbl-mood">${log.mood || 'chưa ghi'}</strong></label>
+            <input type="range" min="1" max="10" name="mood" value="${log.mood || 7}" oninput="this.dataset.touched='1';document.getElementById('lbl-mood').textContent=this.value">
           </div>
 
           <div class="field">
             <label>🛌 Ghi nhận Nghỉ ngơi & Phục hồi (giãn cơ, mỏi cơ, ngày nghỉ)</label>
-            <input class="input" type="text" name="recovery" placeholder="VD: Giãn lưng 10 phút, khớp gối thấy thoải mái" value="${log.recovery || ''}">
+            <input class="input" type="text" name="recovery" placeholder="VD: Giãn lưng 10 phút, khớp gối thấy thoải mái" value="${esc(log.recovery || '')}">
           </div>
 
           <div class="row-between">
@@ -432,13 +433,13 @@ window.Aura.Views.Fitness = (function () {
           </div>
           <div class="field">
             <label>Dụng cụ tập tại nhà</label>
-            <input class="input" type="text" name="homeEquipment" value="${(p.homeEquipment || []).join(', ')}">
+            <input class="input" type="text" name="homeEquipment" value="${esc((p.homeEquipment || []).join(', '))}">
           </div>
         </div>
 
         <div class="field">
           <label>Hạn chế vận động / Lưu ý sức khỏe</label>
-          <textarea class="textarea" name="limitations">${p.limitations || ''}</textarea>
+          <textarea class="textarea" name="limitations">${esc(p.limitations || '')}</textarea>
         </div>
 
         <button class="btn btn-primary" type="submit">Cập nhật hồ sơ tập luyện</button>
@@ -531,16 +532,21 @@ window.Aura.Views.Fitness = (function () {
       trackerForm.addEventListener('submit', (e) => {
         e.preventDefault();
         const fd = new FormData(trackerForm);
-        S.updateDayLog({
+        const patch = {
           water: parseFloat(fd.get('water')) || 0,
           steps: parseInt(fd.get('steps'), 10) || 0,
           sleep: parseFloat(fd.get('sleep')) || 0,
-          weight: parseFloat(fd.get('weight')) || 95,
           activity: parseInt(fd.get('activity'), 10) || 0,
-          energy: parseInt(fd.get('energy'), 10) || 7,
-          mood: parseInt(fd.get('mood'), 10) || 7,
           recovery: String(fd.get('recovery') || '').trim()
+        };
+        // Chỉ lưu cân nặng / năng lượng / tâm trạng khi thật sự được nhập
+        const kg = parseFloat(fd.get('weight'));
+        if (kg) patch.weight = kg;
+        ['energy', 'mood'].forEach((f) => {
+          if (trackerForm.elements[f].dataset.touched) patch[f] = parseInt(fd.get(f), 10);
         });
+        // Lưu đúng ngày ghi trên form, kể cả khi vừa qua nửa đêm
+        S.updateDayLog(patch, trackerForm.dataset.date);
         window.Aura.App.toast('Đã lưu nhật ký sức khỏe hôm nay ✓');
         rerender();
       });

@@ -5,6 +5,7 @@
    ========================================================= */
 
 :root {
+  color-scheme: light;
   /* Core Surfaces & Ambient Mesh (Unified #F6F3EC + #5B8A6E Mockup System) */
   --bg: #F6F3EC;
   --bg-subtle: #ECE7DC;
@@ -71,6 +72,7 @@
 }
 
 [data-theme="dark"] {
+  color-scheme: dark;
   --bg: #101613;
   --bg-subtle: #18211C;
   --bg-mesh:

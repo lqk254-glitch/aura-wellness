@@ -6,6 +6,8 @@ window.Aura = window.Aura || {};
 window.Aura.Views = window.Aura.Views || {};
 
 window.Aura.Views.Profile = (function () {
+  const esc = window.Aura.esc;
+
   function render() {
     const S = window.Aura.Storage;
     const p = S.get('profile');
@@ -41,10 +43,10 @@ window.Aura.Views.Profile = (function () {
                 <path d="M49 25c2 7-1 15-7 20" stroke="rgba(250,248,243,0.68)" stroke-width="1.2" stroke-linecap="round"/>
                 <path d="M49 31c3 1 4 3 4 5-2 0-4-1-5-3M47 39c2 2 2 4 1 6-2-1-3-3-3-5M46 23c3 0 5 1 6 3-2 1-4 0-6-1" stroke="rgba(250,248,243,0.68)" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
               </svg>
-              <span class="profile-crest-letter">${(p.name || 'K').charAt(0).toUpperCase()}</span>
+              <span class="profile-crest-letter">${esc((p.name || 'K').charAt(0).toUpperCase())}</span>
             </div>
             <div>
-              <h2 class="section-title" style="font-size:19.5px; letter-spacing:-0.015em;">${p.name || 'Khanh'} · ${p.country}</h2>
+              <h2 class="section-title" style="font-size:19.5px; letter-spacing:-0.015em;">${esc(p.name || 'Khanh')} · ${esc(p.country)}</h2>
               <div class="muted" style="margin-top:2px;">${p.age || 27} tuổi · Lối sống Tự nhiên</div>
             </div>
           </div>
@@ -58,7 +60,7 @@ window.Aura.Views.Profile = (function () {
           <div class="grid-2">
             <div class="field-box">
               <label>Tên hiển thị</label>
-              <input name="name" value="${p.name || 'Khanh'}">
+              <input name="name" value="${esc(p.name || 'Khanh')}">
             </div>
             <div class="field-box">
               <label>Tuổi</label>
@@ -78,7 +80,7 @@ window.Aura.Views.Profile = (function () {
             </div>
             <div class="field-box">
               <label>Thành phố</label>
-              <input name="city" value="${p.city || 'TP. Hồ Chí Minh'}">
+              <input name="city" value="${esc(p.city || 'TP. Hồ Chí Minh')}">
             </div>
             <div class="field-box">
               <label>Nước / ngày (L)</label>
@@ -104,7 +106,7 @@ window.Aura.Views.Profile = (function () {
         </form>
 
         <!-- Thẻ tóm tắt Đồng bộ Apple Health & Két mã hóa AES-256 -->
-        <section class="card row-between" id="profile-sync-shortcut-card" style="cursor:pointer; padding:16px 20px;">
+        <section class="card row-between" id="profile-sync-shortcut-card" role="button" style="cursor:pointer; padding:16px 20px;">
           <div class="row" style="gap:14px;">
             <svg viewBox="0 0 24 24" style="width:24px;height:24px;stroke:var(--text-secondary);stroke-width:1.65;fill:none;flex-shrink:0;">
               <path d="M19.5 12.57 12 20l-7.5-7.43a5 5 0 1 1 7.5-6.56 5 5 0 1 1 7.5 6.56z"/>
@@ -117,7 +119,7 @@ window.Aura.Views.Profile = (function () {
             </div>
           </div>
           <div class="row" style="gap:10px;">
-            <span class="ios-switch ${lastSync || cloud.lastSyncedAt ? 'on' : 'on'}" aria-label="Đã bật mã hóa AES-256"></span>
+            <span class="badge ${lastSync || cloud.lastSyncedAt ? '' : 'badge-muted'}">${lastSync || cloud.lastSyncedAt ? 'Đã đồng bộ' : 'Chưa đồng bộ'}</span>
             <span style="color:var(--text-muted); font-size:18px; line-height:1;">›</span>
           </div>
         </section>
@@ -156,7 +158,7 @@ window.Aura.Views.Profile = (function () {
 
           ${lastSync ? `
             <div class="card-soft" style="border-left:3px solid var(--sage); font-size:13px;">
-              <strong>Đồng bộ gần nhất:</strong> ${lastSync.source} · ${lastSync.at} (${lastSync.summary})
+              <strong>Đồng bộ gần nhất:</strong> ${esc(lastSync.source)} · ${esc(lastSync.at)} (${esc(lastSync.summary)})
             </div>
           ` : ''}
 
@@ -165,7 +167,7 @@ window.Aura.Views.Profile = (function () {
               <strong>📱 Tự động qua Apple Shortcuts trên iPhone:</strong>
               <div>Tạo Phím tắt đọc <em>Bước chân, Giấc ngủ, Cân nặng</em> từ Apple Health rồi mở link Aura kèm tham số:</div>
               <code style="font-size:11.5px; word-break:break-all; color:var(--sage-dark);">${shortcutSampleUrl}</code>
-              <button class="btn btn-soft btn-sm" id="btn-test-health-sync" style="align-self:flex-start; margin-top:4px;">⚡ Thử đồng bộ ngay</button>
+              <button class="btn btn-soft btn-sm" id="btn-test-health-sync" style="align-self:flex-start; margin-top:4px;">Sao chép link mẫu</button>
             </div>
 
             <div class="card-soft stack-xs" style="font-size:13px;">
@@ -196,18 +198,18 @@ window.Aura.Views.Profile = (function () {
             </div>
             <div class="field">
               <label>GitHub Gist Token (Tùy chọn đồng bộ iPhone ↔ Mac)</label>
-              <input class="input" type="password" id="cloud-token" placeholder="ghp_... (chỉ cần quyền gist)" value="${cloud.token || ''}">
+              <input class="input" type="password" id="cloud-token" placeholder="ghp_... (chỉ cần quyền gist)" value="${esc(cloud.token || '')}">
             </div>
           </div>
 
           <div class="grid-2">
             <div class="field">
               <label>Private Gist ID (tự tạo sau lần đẩy đầu tiên)</label>
-              <input class="input" id="cloud-gist-id" placeholder="Tự động điền sau lần đẩy lên mây" value="${cloud.gistId || ''}">
+              <input class="input" id="cloud-gist-id" placeholder="Tự động điền sau lần đẩy lên mây" value="${esc(cloud.gistId || '')}">
             </div>
             <div class="field">
               <label>Trạng thái đồng bộ</label>
-              <div class="card-soft tiny" style="padding:10px 12px;">${cloud.lastSyncedAt ? `Đồng bộ gần nhất: ${cloud.lastSyncedAt}` : 'Chỉ lưu cục bộ (Riêng tư mặc định)'}</div>
+              <div class="card-soft tiny" style="padding:10px 12px;">${cloud.lastSyncedAt ? `Đồng bộ gần nhất: ${esc(cloud.lastSyncedAt)}` : 'Chỉ lưu cục bộ (Riêng tư mặc định)'}</div>
             </div>
           </div>
 
@@ -235,16 +237,16 @@ window.Aura.Views.Profile = (function () {
           <div class="grid-2">
             <div class="field">
               <label>API Endpoint URL</label>
-              <input class="input" name="apiEndpoint" placeholder="https://api.openai.com/v1/chat/completions" value="${ai.apiEndpoint || ''}">
+              <input class="input" name="apiEndpoint" placeholder="https://api.openai.com/v1/chat/completions" value="${esc(ai.apiEndpoint || '')}">
             </div>
             <div class="field">
               <label>Tên Model</label>
-              <input class="input" name="model" placeholder="gpt-4o-mini" value="${ai.model || 'gpt-4o-mini'}">
+              <input class="input" name="model" placeholder="gpt-4o-mini" value="${esc(ai.model || 'gpt-4o-mini')}">
             </div>
           </div>
           <div class="field">
             <label>API Key (chỉ lưu trên thiết bị này)</label>
-            <input class="input" type="password" name="apiKey" placeholder="sk-..." value="${ai.apiKey || ''}">
+            <input class="input" type="password" name="apiKey" placeholder="sk-..." value="${esc(ai.apiKey || '')}">
           </div>
           <button class="btn btn-soft btn-sm" style="align-self:flex-start;" type="submit">Lưu cấu hình AI</button>
         </form>
@@ -265,12 +267,12 @@ window.Aura.Views.Profile = (function () {
           <div class="section-eyebrow">Tiện ích dữ liệu cục bộ</div>
           <h2 class="section-title">Sao lưu JSON & Đặt lại</h2>
           <div class="row-wrap">
-            <button class="btn btn-outline btn-sm" id="btn-export-data">⬇ Xuất JSON thường</button>
+            <button class="btn btn-outline btn-sm" id="btn-export-data">⬇ Xuất JSON (không kèm khóa bí mật)</button>
             <label class="btn btn-outline btn-sm" style="cursor:pointer;">
               ⬆ Nhập JSON thường
               <input type="file" id="input-import-data" accept="application/json" style="display:none;">
             </label>
-            <button class="btn btn-danger-soft btn-sm" id="btn-reset-data">↺ Khôi phục dữ liệu mẫu</button>
+            <button class="btn btn-danger-soft btn-sm" id="btn-reset-data">Xóa dữ liệu & bắt đầu lại</button>
           </div>
         </section>
       </div>
@@ -298,20 +300,24 @@ window.Aura.Views.Profile = (function () {
       pForm.addEventListener('submit', (e) => {
         e.preventDefault();
         const fd = new FormData(pForm);
+        const before = S.get('profile');
+        const kg = parseFloat(fd.get('weightKg'));
         S.update('profile', {
           name: String(fd.get('name') || 'Khanh').trim(),
           age: parseInt(fd.get('age'), 10) || 27,
           gender: fd.get('gender'),
           city: String(fd.get('city') || 'TP. Hồ Chí Minh').trim(),
           heightCm: parseInt(fd.get('heightCm'), 10) || 174,
-          weightKg: parseFloat(fd.get('weightKg')) || 95,
           targetWeightKg: parseFloat(fd.get('targetWeightKg')) || 82,
           waterTargetL: parseFloat(fd.get('waterTargetL')) || 3.0,
           stepsTarget: parseInt(fd.get('stepsTarget'), 10) || 8500,
           sleepTargetH: parseFloat(fd.get('sleepTargetH')) || 7.5
         });
+        // Sửa cân nặng ở Hồ sơ = một lần cân hôm nay, để hai nơi luôn khớp nhau
+        if (kg >= 40 && kg <= 300 && kg !== before.weightKg) S.updateDayLog({ weight: kg });
         window.Aura.App.toast('Đã lưu hồ sơ của Khanh ✓');
         rerender();
+        if (S.get('profile').city !== before.city) window.Aura.App.refreshWeather();
       });
     }
 
@@ -332,14 +338,8 @@ window.Aura.Views.Profile = (function () {
     const testSyncBtn = root.querySelector('#btn-test-health-sync');
     if (testSyncBtn) {
       testSyncBtn.addEventListener('click', () => {
-        S.updateDayLog({ steps: 8500, sleep: 7.5, water: 2.8, activity: 40 });
-        S.set('lastHealthSync', {
-          source: 'Apple Health Shortcut (Thử nghiệm)',
-          at: new Date().toLocaleString('vi-VN'),
-          summary: '8.500 bước · 7.5g ngủ · 2.8L nước · 40p vận động'
-        });
-        window.Aura.App.toast('Đã đồng bộ từ Apple Health Shortcut ⌚');
-        rerender();
+        const url = `${location.origin}${location.pathname}?sync_steps=8500&sync_sleep=7.5&sync_water=2.8&sync_activity=40`;
+        window.Aura.App.copyText(url, 'Đã sao chép link mẫu');
       });
     }
 
@@ -471,11 +471,11 @@ window.Aura.Views.Profile = (function () {
         reader.onload = () => {
           try {
             const parsed = JSON.parse(reader.result);
-            S.importAll(parsed);
+            if (!S.importAll(parsed)) throw new Error('invalid');
             window.Aura.App.toast('Đã khôi phục sao lưu ✓');
             window.Aura.App.render();
           } catch (_err) {
-            window.Aura.App.toast('File JSON không hợp lệ');
+            window.Aura.App.toast('File không hợp lệ hoặc bộ nhớ đầy — dữ liệu cũ được giữ nguyên', true);
           }
         };
         reader.readAsText(file);
@@ -485,9 +485,9 @@ window.Aura.Views.Profile = (function () {
     const resetBtn = root.querySelector('#btn-reset-data');
     if (resetBtn) {
       resetBtn.addEventListener('click', () => {
-        if (confirm('Khôi phục toàn bộ dữ liệu Aura về mặc định cho Khanh?')) {
+        if (confirm('Xóa toàn bộ nhật ký, tủ đồ, ảnh và cài đặt Aura trên máy này? Không thể hoàn tác — nên xuất bản sao lưu trước.')) {
           S.resetAll();
-          window.Aura.App.toast('Đã khôi phục dữ liệu mặc định');
+          window.Aura.App.toast('Đã đặt lại Aura');
           window.Aura.App.render();
         }
       });

@@ -8,6 +8,7 @@ window.Aura = window.Aura || {};
 window.Aura.Views = window.Aura.Views || {};
 
 window.Aura.Views.Wellness = (function () {
+  const esc = window.Aura.esc;
   let dietFilter = 'Tất cả';
   let allergyFilter = '';
   let breathMode = 'box';
@@ -59,7 +60,7 @@ window.Aura.Views.Wellness = (function () {
             ${['Tất cả', 'Món chay', 'Món mặn'].map((f) => `
               <button class="chip ${dietFilter === f ? 'selected' : ''}" data-diet-filter="${f}">${f}</button>
             `).join('')}
-            <input class="input" id="allergy-input" style="max-width:240px; padding:7px 11px; font-size:13px;" placeholder="Tránh dị ứng (vd: sữa, tôm, đậu nành)" value="${allergyFilter}">
+            <input class="input" id="allergy-input" style="max-width:240px; padding:7px 11px; font-size:13px;" placeholder="Tránh dị ứng (vd: sữa, tôm, đậu nành)" value="${esc(allergyFilter)}">
           </div>
           <div class="tiny">Tối ưu cho lộ trình ${profile.weightKg}kg → ${profile.targetWeightKg}kg (giảm mỡ & giữ cơ): ~1.950–2.100 kcal · ~140g đạm/ngày.</div>
         </section>
@@ -96,7 +97,7 @@ window.Aura.Views.Wellness = (function () {
                 ? '<div class="tiny">Chưa ghi nhận bữa nào hôm nay. Bấm "+ Ghi nhận" ở trên hoặc nhập tay bên dưới.</div>'
                 : (log.meals || []).map((m, idx) => `
                   <div class="row-between card-soft" style="padding:10px 12px;">
-                    <span style="font-size:13.5px;">🍽️ ${m}</span>
+                    <span style="font-size:13.5px;">🍽️ ${esc(m)}</span>
                     <button class="tiny" data-del-meal="${idx}" style="color:var(--danger); font-weight:600;">Xóa</button>
                   </div>
                 `).join('')}
@@ -114,11 +115,11 @@ window.Aura.Views.Wellness = (function () {
             </div>
             <div class="stack-xs">
               ${grocery.map((g) => `
-                <div class="check-item ${g.done ? 'done' : ''}" data-groc-toggle="${g.id}">
+                <div class="check-item ${g.done ? 'done' : ''}" data-groc-toggle="${esc(g.id)}">
                   <div class="check-box">${g.done ? '✓' : ''}</div>
                   <div style="flex:1;">
-                    <div class="check-title">${g.name}</div>
-                    <div class="check-meta">${g.category}</div>
+                    <div class="check-title">${esc(g.name)}</div>
+                    <div class="check-meta">${esc(g.category)}</div>
                   </div>
                 </div>
               `).join('')}
@@ -298,7 +299,7 @@ window.Aura.Views.Wellness = (function () {
             <div class="stack-xs">
               ${(log.gratitude || []).length === 0
                 ? '<div class="tiny">Chưa có dòng nào hôm nay — chỉ 1 câu ngắn cũng giúp giải tỏa căng thẳng.</div>'
-                : (log.gratitude || []).map((g) => `<div class="card-soft" style="font-size:13.5px;">🌿 ${g}</div>`).join('')}
+                : (log.gratitude || []).map((g) => `<div class="card-soft" style="font-size:13.5px;">🌿 ${esc(g)}</div>`).join('')}
             </div>
           </section>
 
@@ -318,11 +319,11 @@ window.Aura.Views.Wellness = (function () {
             <div class="grid-2">
               <div class="field">
                 <label>🌙 Giờ đi ngủ</label>
-                <input class="input" type="time" name="bedtime" value="${ws.bedtime}">
+                <input class="input" type="time" name="bedtime" value="${esc(ws.bedtime)}">
               </div>
               <div class="field">
                 <label>🌅 Giờ thức dậy</label>
-                <input class="input" type="time" name="wakeTime" value="${ws.wakeTime}">
+                <input class="input" type="time" name="wakeTime" value="${esc(ws.wakeTime)}">
               </div>
             </div>
             <button class="btn btn-soft" type="submit">Lưu lịch sinh hoạt</button>
@@ -417,8 +418,10 @@ window.Aura.Views.Wellness = (function () {
         } else {
           medRunning = true;
           medToggle.textContent = '⏸ Tạm dừng';
+          // Tính theo giờ thực: vẫn đúng khi iPhone khóa màn hình rồi mở lại
+          const endAt = Date.now() + medRemSec * 1000;
           medTimer = setInterval(() => {
-            medRemSec--;
+            medRemSec = Math.max(0, Math.ceil((endAt - Date.now()) / 1000));
             const el = document.getElementById('med-digits');
             if (!el) { clearInterval(medTimer); medRunning = false; return; }
             if (medRemSec <= 0) {
@@ -430,7 +433,7 @@ window.Aura.Views.Wellness = (function () {
               return;
             }
             el.textContent = `${String(Math.floor(medRemSec / 60)).padStart(2, '0')}:${String(medRemSec % 60).padStart(2, '0')}`;
-          }, 1000);
+          }, 500);
         }
       });
     }
