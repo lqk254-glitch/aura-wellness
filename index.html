@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#557A62">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Aura">
+  <meta name="description" content="Aura — Trợ lý Sống khỏe, Thể chất, Phong cách & Chăm sóc cá nhân cho iPhone & Mac.">
+  <title>Aura — Sống khỏe & Phong cách</title>
+
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
+  <link rel="apple-touch-icon" sizes="192x192" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" sizes="512x512" href="./icons/icon-512.png">
+
+  <link rel="stylesheet" href="./css/theme.css">
+  <link rel="stylesheet" href="./css/components.css">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Thanh điều hướng bên trái cho Mac / Desktop -->
+    <aside class="desktop-sidebar">
+      <div class="brand-mark">
+        <div class="brand-leaf"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg></div>
+        <div>
+          <div class="brand-title">Aura</div>
+          <div class="brand-sub">Sống khỏe tự nhiên</div>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav" id="sidebar-nav" aria-label="Điều hướng chính"></nav>
+
+      <div class="sidebar-footer">
+        <div class="row-between" style="padding:4px 6px;">
+          <span class="tiny">Tiến độ ngày</span>
+          <span class="badge" id="sidebar-progress-pct">0% hôm nay</span>
+        </div>
+        <button class="btn btn-primary" data-trigger-assistant="1" style="width:100%;">✨ Hỏi Aura</button>
+        <button class="btn btn-outline btn-sm" data-toggle-theme="1" style="width:100%;">
+          <span data-theme-icon="1">🌙</span> Đổi giao diện
+        </button>
+      </div>
+    </aside>
+
+    <!-- Thanh tiêu đề trên cùng cho iPhone / Mobile -->
+    <header class="mobile-header">
+      <div class="brand-mark">
+        <div class="brand-leaf"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg></div>
+        <div>
+          <div class="brand-title">Aura</div>
+          <div class="brand-sub">Sống khỏe tự nhiên</div>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button class="btn btn-primary btn-sm" data-trigger-assistant="1" aria-label="Mở Trợ lý Aura">✨ Aura</button>
+        <button class="btn-icon" data-toggle-theme="1" aria-label="Đổi chế độ sáng tối">
+          <span data-theme-icon="1">🌙</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Khu vực nội dung chính -->
+    <main class="main-content" id="app-view" role="main"></main>
+
+    <!-- Thanh điều hướng 5 tab dưới cùng cho iPhone / Mobile -->
+    <nav class="bottom-nav" id="bottom-nav" aria-label="Điều hướng dưới"></nav>
+  </div>
+
+  <!-- Các module JS -->
+  <script src="./js/storage.js"></script>
+  <script src="./js/weather.js"></script>
+  <script src="./js/sync.js"></script>
+  <script src="./js/data.js"></script>
+  <script src="./js/plan.js"></script>
+  <script src="./js/views/home.js"></script>
+  <script src="./js/views/wellness.js"></script>
+  <script src="./js/views/fitness.js"></script>
+  <script src="./js/views/style.js"></script>
+  <script src="./js/views/progress.js"></script>
+  <script src="./js/views/profile.js"></script>
+  <script src="./js/views/assistant.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,484 @@
+/* =========================================================
+   GIAI ĐOẠN 5 — DINH DƯỠNG & CHĂM SÓC TINH THẦN (views/wellness.js)
+   Thực đơn Việt lành mạnh, Danh sách đi chợ, Nhật ký bữa ăn,
+   Check-in tâm trạng, Bài tập thở, Hẹn giờ thiền & Nhật ký biết ơn.
+   ========================================================= */
+
+window.Aura = window.Aura || {};
+window.Aura.Views = window.Aura.Views || {};
+
+window.Aura.Views.Wellness = (function () {
+  let dietFilter = 'Tất cả';
+  let allergyFilter = '';
+  let breathMode = 'box';
+  let breathRunning = false;
+  let breathTimer = null;
+
+  let medTotalSec = 300;
+  let medRemSec = 300;
+  let medRunning = false;
+  let medTimer = null;
+
+  function stopWellnessTimers() {
+    if (breathTimer) { clearTimeout(breathTimer); breathTimer = null; }
+    breathRunning = false;
+    if (medTimer) { clearInterval(medTimer); medTimer = null; }
+    medRunning = false;
+  }
+
+  // ---- BƯỚC 5.1: DINH DƯỠNG ----
+  function renderNutrition() {
+    const S = window.Aura.Storage;
+    const D = window.Aura.Data;
+    const profile = S.get('profile');
+    const log = S.getDayLog();
+    const grocery = S.get('groceryList');
+
+    const excludedAllergens = allergyFilter.toLowerCase().split(',').map((s) => s.trim()).filter(Boolean);
+    const filteredMeals = D.MEALS.filter((m) => {
+      if (dietFilter === 'Món chay' && !m.veg) return false;
+      if (dietFilter === 'Món mặn' && m.veg) return false;
+      if (excludedAllergens.some((a) => m.allergens.includes(a))) return false;
+      return true;
+    });
+
+    const slots = ['Bữa sáng', 'Bữa trưa', 'Bữa tối', 'Bữa phụ'];
+
+    return `
+      <div class="stack-md">
+        <section class="card stack-sm">
+          <div class="row-between">
+            <div>
+              <div class="section-eyebrow">Ăn uống lành mạnh chuẩn vị Việt</div>
+              <h2 class="section-title">Gợi ý thực đơn hằng ngày</h2>
+            </div>
+            <span class="badge badge-water">💧 ${Number(log.water || 0).toFixed(2)} / ${profile.waterTargetL}L</span>
+          </div>
+
+          <div class="row-wrap">
+            ${['Tất cả', 'Món chay', 'Món mặn'].map((f) => `
+              <button class="chip ${dietFilter === f ? 'selected' : ''}" data-diet-filter="${f}">${f}</button>
+            `).join('')}
+            <input class="input" id="allergy-input" style="max-width:240px; padding:7px 11px; font-size:13px;" placeholder="Tránh dị ứng (vd: sữa, tôm, đậu nành)" value="${allergyFilter}">
+          </div>
+          <div class="tiny">Tối ưu cho lộ trình ${profile.weightKg}kg → ${profile.targetWeightKg}kg (giảm mỡ & giữ cơ): ~1.950–2.100 kcal · ~140g đạm/ngày.</div>
+        </section>
+
+        <div class="grid-2">
+          ${slots.map((slot) => {
+            const items = filteredMeals.filter((m) => m.slot === slot);
+            return `
+              <section class="card stack-sm">
+                <h3 class="section-title">${slot}</h3>
+                ${items.length === 0 ? '<div class="tiny">Không có món phù hợp bộ lọc hiện tại.</div>' : items.map((m) => `
+                  <div class="card-soft stack-xs">
+                    <div style="font-weight:600; font-size:13.8px;">${m.name}</div>
+                    <div class="tiny">${m.en}</div>
+                    <div class="row-between" style="margin-top:4px;">
+                      <span class="badge badge-muted">${m.kcal} kcal · ${m.protein}g đạm</span>
+                      <button class="btn btn-soft btn-sm" data-log-meal="${m.name}">+ Ghi nhận</button>
+                    </div>
+                  </div>
+                `).join('')}
+              </section>
+            `;
+          }).join('')}
+        </div>
+
+        <div class="grid-home-split">
+          <section class="card stack-sm">
+            <div class="row-between">
+              <h3 class="section-title">Nhật ký bữa ăn hôm nay (${(log.meals || []).length})</h3>
+              <button class="btn btn-soft btn-sm" data-add-water-meal="0.3">+300ml nước</button>
+            </div>
+            <div class="stack-xs">
+              ${(log.meals || []).length === 0
+                ? '<div class="tiny">Chưa ghi nhận bữa nào hôm nay. Bấm "+ Ghi nhận" ở trên hoặc nhập tay bên dưới.</div>'
+                : (log.meals || []).map((m, idx) => `
+                  <div class="row-between card-soft" style="padding:10px 12px;">
+                    <span style="font-size:13.5px;">🍽️ ${m}</span>
+                    <button class="tiny" data-del-meal="${idx}" style="color:var(--danger); font-weight:600;">Xóa</button>
+                  </div>
+                `).join('')}
+            </div>
+            <form id="custom-meal-form" class="row" style="margin-top:6px;">
+              <input class="input" name="meal" placeholder="Thêm món ăn khác (vd: Bún bò ít béo)" required>
+              <button class="btn btn-primary btn-sm" type="submit">Thêm</button>
+            </form>
+          </section>
+
+          <section class="card stack-sm">
+            <div class="row-between">
+              <h3 class="section-title">🛒 Danh sách đi chợ</h3>
+              <span class="tiny">Đã mua ${grocery.filter((g) => g.done).length}/${grocery.length}</span>
+            </div>
+            <div class="stack-xs">
+              ${grocery.map((g) => `
+                <div class="check-item ${g.done ? 'done' : ''}" data-groc-toggle="${g.id}">
+                  <div class="check-box">${g.done ? '✓' : ''}</div>
+                  <div style="flex:1;">
+                    <div class="check-title">${g.name}</div>
+                    <div class="check-meta">${g.category}</div>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+            <form id="grocery-add-form" class="row" style="margin-top:6px;">
+              <input class="input" name="item" placeholder="Thêm thực phẩm cần mua..." required>
+              <button class="btn btn-soft btn-sm" type="submit">+ Thêm</button>
+            </form>
+          </section>
+        </div>
+      </div>
+    `;
+  }
+
+  function bindNutrition(root, rerender) {
+    const S = window.Aura.Storage;
+
+    root.querySelectorAll('[data-diet-filter]').forEach((b) => {
+      b.addEventListener('click', () => {
+        dietFilter = b.dataset.dietFilter;
+        rerender();
+      });
+    });
+
+    const allergyIn = root.querySelector('#allergy-input');
+    if (allergyIn) {
+      allergyIn.addEventListener('change', (e) => {
+        allergyFilter = e.target.value;
+        rerender();
+      });
+    }
+
+    root.querySelectorAll('[data-log-meal]').forEach((b) => {
+      b.addEventListener('click', () => {
+        const meal = b.dataset.logMeal;
+        S.updateDayLog((l) => ({ ...l, meals: [...(l.meals || []), meal] }));
+        window.Aura.App.toast('Đã ghi nhận bữa ăn 🥗');
+        rerender();
+      });
+    });
+
+    root.querySelectorAll('[data-del-meal]').forEach((b) => {
+      b.addEventListener('click', () => {
+        const idx = parseInt(b.dataset.delMeal, 10);
+        S.updateDayLog((l) => {
+          const next = [...(l.meals || [])];
+          next.splice(idx, 1);
+          return { ...l, meals: next };
+        });
+        rerender();
+      });
+    });
+
+    const addWaterBtn = root.querySelector('[data-add-water-meal]');
+    if (addWaterBtn) {
+      addWaterBtn.addEventListener('click', () => {
+        S.updateDayLog((l) => ({ ...l, water: Math.round(((l.water || 0) + 0.3) * 100) / 100 }));
+        window.Aura.App.toast('Đã cộng +300ml nước 💧');
+        rerender();
+      });
+    }
+
+    const customMealForm = root.querySelector('#custom-meal-form');
+    if (customMealForm) {
+      customMealForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const val = new FormData(customMealForm).get('meal').trim();
+        if (!val) return;
+        S.updateDayLog((l) => ({ ...l, meals: [...(l.meals || []), val] }));
+        window.Aura.App.toast('Đã thêm bữa ăn 🍽️');
+        rerender();
+      });
+    }
+
+    root.querySelectorAll('[data-groc-toggle]').forEach((el) => {
+      el.addEventListener('click', () => {
+        const id = el.dataset.grocToggle;
+        S.update('groceryList', (list) => list.map((g) => g.id === id ? { ...g, done: !g.done } : g));
+        rerender();
+      });
+    });
+
+    const grocForm = root.querySelector('#grocery-add-form');
+    if (grocForm) {
+      grocForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const val = new FormData(grocForm).get('item').trim();
+        if (!val) return;
+        S.update('groceryList', (list) => [...list, { id: 'g_' + Date.now(), name: val, done: false, category: 'Tùy thêm' }]);
+        rerender();
+      });
+    }
+  }
+
+  // ---- BƯỚC 5.2: CHĂM SÓC TINH THẦN ----
+  function renderMentalWellness() {
+    const S = window.Aura.Storage;
+    const D = window.Aura.Data;
+    const log = S.getDayLog();
+    const ws = S.get('wellnessSettings');
+    const quote = D.ENCOURAGEMENTS[(new Date().getDate() + 2) % D.ENCOURAGEMENTS.length];
+
+    const mm = String(Math.floor(medRemSec / 60)).padStart(2, '0');
+    const ss = String(medRemSec % 60).padStart(2, '0');
+
+    return `
+      <div class="stack-md">
+        <section class="card stack-sm">
+          <div class="section-eyebrow">Chăm sóc tinh thần & Cân bằng</div>
+          <p style="margin:0; font-family:var(--font-serif); font-size:17px; color:var(--text);">"${quote}"</p>
+          <div class="row-wrap" style="padding-top:6px;">
+            <span class="tiny">Check-in tâm trạng nhanh:</span>
+            ${[
+              { v: 9, lbl: '😄 Rất tốt' },
+              { v: 8, lbl: '😌 Bình an' },
+              { v: 6, lbl: '😐 Bình thường' },
+              { v: 4, lbl: '😔 Căng thẳng / Mệt' }
+            ].map((m) => `
+              <button class="chip ${log.mood === m.v ? 'selected' : ''}" data-mood-pick="${m.v}">${m.lbl}</button>
+            `).join('')}
+          </div>
+        </section>
+
+        <div class="grid-2">
+          <section class="card stack-sm">
+            <div class="row-between">
+              <div>
+                <div class="section-eyebrow">Bài tập thở hướng dẫn</div>
+                <h3 class="section-title">Thư giãn hệ thần kinh</h3>
+              </div>
+              <div class="row" style="gap:4px;">
+                <button class="chip ${breathMode === 'box' ? 'selected' : ''}" style="padding:4px 9px; font-size:11.5px;" data-bmode="box">Hộp 4-4-4-4</button>
+                <button class="chip ${breathMode === 'calm' ? 'selected' : ''}" style="padding:4px 9px; font-size:11.5px;" data-bmode="calm">Ngủ ngon 4-7-8</button>
+              </div>
+            </div>
+
+            <div class="breath-stage">
+              <div id="breath-orb" class="breath-orb">Sẵn sàng</div>
+              <div id="breath-cue" class="tiny">Nhấn Bắt đầu và hít thở chậm theo vòng tròn.</div>
+              <button class="btn btn-primary" id="btn-breath-toggle">${breathRunning ? 'Dừng bài thở' : '▶ Bắt đầu thở'}</button>
+            </div>
+          </section>
+
+          <section class="card stack-sm" style="justify-content:space-between;">
+            <div class="stack-sm">
+              <div class="section-eyebrow">Chánh niệm</div>
+              <h3 class="section-title">Đồng hồ thiền</h3>
+              <div class="row-wrap">
+                ${[3, 5, 10, 15].map((mins) => `
+                  <button class="chip ${medTotalSec === mins * 60 ? 'selected' : ''}" data-med-min="${mins}">${mins} phút</button>
+                `).join('')}
+              </div>
+            </div>
+
+            <div style="text-align:center; padding:18px 0;">
+              <div id="med-digits" class="timer-digits">${mm}:${ss}</div>
+              <div class="tiny" style="margin-top:4px;">Ngồi thẳng lưng, thả lỏng vai và hàm</div>
+            </div>
+
+            <div class="row-wrap" style="justify-content:center;">
+              <button class="btn btn-primary" id="btn-med-toggle">${medRunning ? '⏸ Tạm dừng' : '▶ Bắt đầu'}</button>
+              <button class="btn btn-outline" id="btn-med-reset">↺ Đặt lại</button>
+            </div>
+          </section>
+        </div>
+
+        <div class="grid-home-split">
+          <section class="card stack-sm">
+            <div>
+              <div class="section-eyebrow">Suy ngẫm mỗi ngày</div>
+              <h3 class="section-title">Nhật ký biết ơn</h3>
+            </div>
+            <form id="gratitude-form" class="stack-xs">
+              <textarea class="textarea" name="entry" placeholder="Hôm nay có một điều nhỏ nào khiến Khanh thấy vui hoặc biết ơn?" required></textarea>
+              <button class="btn btn-primary btn-sm" style="align-self:flex-start;" type="submit">+ Lưu ghi chú</button>
+            </form>
+            <div class="stack-xs">
+              ${(log.gratitude || []).length === 0
+                ? '<div class="tiny">Chưa có dòng nào hôm nay — chỉ 1 câu ngắn cũng giúp giải tỏa căng thẳng.</div>'
+                : (log.gratitude || []).map((g) => `<div class="card-soft" style="font-size:13.5px;">🌿 ${g}</div>`).join('')}
+            </div>
+          </section>
+
+          <form id="wellness-schedule-form" class="card stack-sm">
+            <div>
+              <div class="section-eyebrow">Vệ sinh giấc ngủ & Màn hình</div>
+              <h3 class="section-title">Mục tiêu Screen-time & Lịch ngủ</h3>
+            </div>
+            <div class="field">
+              <label>Giới hạn dùng điện thoại giải trí mỗi ngày (phút)</label>
+              <input class="input" type="number" name="screenTimeGoalMin" value="${ws.screenTimeGoalMin}">
+            </div>
+            <div class="field">
+              <label>Thời gian màn hình đã ghi nhận hôm nay (phút)</label>
+              <input class="input" type="number" name="screenTimeMin" value="${log.screenTimeMin || 0}">
+            </div>
+            <div class="grid-2">
+              <div class="field">
+                <label>🌙 Giờ đi ngủ</label>
+                <input class="input" type="time" name="bedtime" value="${ws.bedtime}">
+              </div>
+              <div class="field">
+                <label>🌅 Giờ thức dậy</label>
+                <input class="input" type="time" name="wakeTime" value="${ws.wakeTime}">
+              </div>
+            </div>
+            <button class="btn btn-soft" type="submit">Lưu lịch sinh hoạt</button>
+          </form>
+        </div>
+      </div>
+    `;
+  }
+
+  function bindMentalWellness(root, rerender) {
+    const S = window.Aura.Storage;
+
+    root.querySelectorAll('[data-mood-pick]').forEach((b) => {
+      b.addEventListener('click', () => {
+        S.updateDayLog({ mood: parseInt(b.dataset.moodPick, 10) });
+        window.Aura.App.toast('Đã lưu check-in tâm trạng 🌿');
+        rerender();
+      });
+    });
+
+    root.querySelectorAll('[data-bmode]').forEach((b) => {
+      b.addEventListener('click', () => {
+        stopWellnessTimers();
+        breathMode = b.dataset.bmode;
+        rerender();
+      });
+    });
+
+    const breathBtn = root.querySelector('#btn-breath-toggle');
+    if (breathBtn) {
+      breathBtn.addEventListener('click', () => {
+        const orb = root.querySelector('#breath-orb');
+        const cue = root.querySelector('#breath-cue');
+        if (breathRunning) {
+          stopWellnessTimers();
+          if (orb) { orb.className = 'breath-orb'; orb.textContent = 'Sẵn sàng'; }
+          if (cue) cue.textContent = 'Đã tạm dừng bài thở.';
+          breathBtn.textContent = '▶ Bắt đầu thở';
+          return;
+        }
+        breathRunning = true;
+        breathBtn.textContent = 'Dừng bài thở';
+        const steps = breathMode === 'box'
+          ? [
+              { cls: 'inhale', text: 'Hít vào', hint: 'Hít vào chậm rãi bằng mũi (4 giây)', ms: 4000 },
+              { cls: 'hold', text: 'Giữ hơi', hint: 'Giữ hơi nhẹ nhàng (4 giây)', ms: 4000 },
+              { cls: 'exhale', text: 'Thở ra', hint: 'Thở ra từ từ thả lỏng vai (4 giây)', ms: 4000 },
+              { cls: '', text: 'Nghỉ', hint: 'Thư giãn nhẹ (4 giây)', ms: 4000 }
+            ]
+          : [
+              { cls: 'inhale', text: 'Hít vào', hint: 'Hít vào êm bằng mũi (4 giây)', ms: 4000 },
+              { cls: 'hold', text: 'Giữ hơi', hint: 'Giữ hơi dịu nhẹ (7 giây)', ms: 7000 },
+              { cls: 'exhale', text: 'Thở ra', hint: 'Thở ra chậm qua miệng (8 giây)', ms: 8000 }
+            ];
+
+        let idx = 0;
+        function runStep() {
+          if (!breathRunning || !document.getElementById('breath-orb')) {
+            breathRunning = false;
+            return;
+          }
+          const st = steps[idx % steps.length];
+          const o = document.getElementById('breath-orb');
+          const c = document.getElementById('breath-cue');
+          o.className = 'breath-orb ' + st.cls;
+          o.textContent = st.text;
+          c.textContent = st.hint;
+          idx++;
+          breathTimer = setTimeout(runStep, st.ms);
+        }
+        runStep();
+      });
+    }
+
+    root.querySelectorAll('[data-med-min]').forEach((b) => {
+      b.addEventListener('click', () => {
+        if (medTimer) clearInterval(medTimer);
+        medRunning = false;
+        medTotalSec = parseInt(b.dataset.medMin, 10) * 60;
+        medRemSec = medTotalSec;
+        rerender();
+      });
+    });
+
+    const medToggle = root.querySelector('#btn-med-toggle');
+    if (medToggle) {
+      medToggle.addEventListener('click', () => {
+        if (medRunning) {
+          clearInterval(medTimer);
+          medRunning = false;
+          medToggle.textContent = '▶ Bắt đầu';
+        } else {
+          medRunning = true;
+          medToggle.textContent = '⏸ Tạm dừng';
+          medTimer = setInterval(() => {
+            medRemSec--;
+            const el = document.getElementById('med-digits');
+            if (!el) { clearInterval(medTimer); medRunning = false; return; }
+            if (medRemSec <= 0) {
+              clearInterval(medTimer);
+              medRunning = false;
+              medRemSec = 0;
+              el.textContent = '00:00';
+              window.Aura.App.toast('Hoàn thành phiên thiền — tuyệt vời lắm 🧘');
+              return;
+            }
+            el.textContent = `${String(Math.floor(medRemSec / 60)).padStart(2, '0')}:${String(medRemSec % 60).padStart(2, '0')}`;
+          }, 1000);
+        }
+      });
+    }
+
+    const medReset = root.querySelector('#btn-med-reset');
+    if (medReset) {
+      medReset.addEventListener('click', () => {
+        if (medTimer) clearInterval(medTimer);
+        medRunning = false;
+        medRemSec = medTotalSec;
+        rerender();
+      });
+    }
+
+    const gratForm = root.querySelector('#gratitude-form');
+    if (gratForm) {
+      gratForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const entry = new FormData(gratForm).get('entry').trim();
+        if (!entry) return;
+        S.updateDayLog((l) => ({ ...l, gratitude: [entry, ...(l.gratitude || [])] }));
+        window.Aura.App.toast('Đã lưu nhật ký biết ơn 🌿');
+        rerender();
+      });
+    }
+
+    const wsForm = root.querySelector('#wellness-schedule-form');
+    if (wsForm) {
+      wsForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const fd = new FormData(wsForm);
+        S.update('wellnessSettings', {
+          screenTimeGoalMin: parseInt(fd.get('screenTimeGoalMin'), 10) || 120,
+          bedtime: fd.get('bedtime') || '23:00',
+          wakeTime: fd.get('wakeTime') || '06:30'
+        });
+        S.updateDayLog({ screenTimeMin: parseInt(fd.get('screenTimeMin'), 10) || 0 });
+        window.Aura.App.toast('Đã lưu mục tiêu giấc ngủ & màn hình 🌙');
+        rerender();
+      });
+    }
+  }
+
+  return {
+    renderNutrition,
+    bindNutrition,
+    renderMentalWellness,
+    bindMentalWellness,
+    stopWellnessTimers
+  };
+})();
