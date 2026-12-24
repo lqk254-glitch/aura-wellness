@@ -44,7 +44,7 @@ function loadAura({ stored = {}, now = '2026-12-23T09:30:00' } = {}) {
   ));
   const window = { location: { search: '', pathname: '/' }, history: { replaceState() {} } };
   const quiet = { ...console, warn() {} };
-  ['storage', 'sync', 'data', 'plan', 'views/history', 'views/weight'].forEach((name) => {
+  ['storage', 'sync', 'data', 'plan', 'tips', 'views/history', 'views/weight'].forEach((name) => {
     const src = `${read(`js/${name}.js`)}\n//# sourceURL=js/${name}.js`;
     new Function('window', 'localStorage', 'Date', 'console', 'document', src)(window, localStorage, FakeDate, quiet, { title: '' });
   });

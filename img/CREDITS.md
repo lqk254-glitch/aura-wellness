@@ -20,3 +20,4 @@
 | look/casual-1.jpg | https://www.pexels.com/photo/5648976/ |
 | look/casual-2.jpg | https://www.pexels.com/photo/17858293/ |
 | look/casual-3.jpg | https://www.pexels.com/photo/27064490/ |
+| tips/*.jpg | Minh hoạ tạo bằng Google Flow (Nano Banana 2.1), 24/12/2026 |

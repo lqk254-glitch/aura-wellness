@@ -21,6 +21,9 @@ window.Aura.App = (function () {
     { id: 'profile', label: 'Hồ sơ', icon: '<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>' }
   ];
 
+  // Có trong sidebar Mac; trên iPhone mở từ Trang chủ để thanh dưới vẫn đủ 5 mục
+  const TIPS_TAB = { id: 'tips', label: 'Sổ mẹo', icon: '<svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.7 10.7c.7.6 1.2 1.4 1.2 2.3h5c0-.9.5-1.7 1.2-2.3A6 6 0 0 0 12 3z"/></svg>' };
+
   function applyTheme(theme) {
     document.documentElement.setAttribute('data-theme', theme);
     const metaTheme = document.querySelector('meta[name="theme-color"]');
@@ -177,6 +180,7 @@ window.Aura.App = (function () {
       fitness: window.Aura.Views.Fitness,
       style: window.Aura.Views.Style,
       progress: window.Aura.Views.Progress,
+      tips: window.Aura.Views.Tips,
       profile: window.Aura.Views.Profile
     };
 
@@ -294,7 +298,7 @@ window.Aura.App = (function () {
     const bottomNav = document.getElementById('bottom-nav');
 
     if (sidebarNav) {
-      sidebarNav.innerHTML = NAV_TABS.map((t) => `
+      sidebarNav.innerHTML = [...NAV_TABS.slice(0, 4), TIPS_TAB, NAV_TABS[4]].map((t) => `
         <button class="sidebar-item" data-tab="${t.id}">
           <span class="nav-icon">${t.icon}</span>
           <span>${t.label}</span>

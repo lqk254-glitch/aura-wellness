@@ -1,4 +1,4 @@
-const CACHE_NAME = 'aura-pwa-v1.10.0';
+const CACHE_NAME = 'aura-pwa-v1.11.0';
 // Phải trùng với ?v=... trong index.html
 const VERSION = CACHE_NAME.replace('aura-pwa-v', '');
 const ASSETS = [
@@ -14,11 +14,13 @@ const ASSETS = [
   './js/sync.js',
   './js/data.js',
   './js/plan.js',
+  './js/tips.js',
   './js/views/history.js',
   './js/views/habits.js',
   './js/views/session.js',
   './js/views/weight.js',
   './js/views/health.js',
+  './js/views/tips.js',
   './js/views/home.js',
   './js/views/fitness.js',
   './js/views/style.js',
@@ -48,7 +50,13 @@ const IMAGES = [
   './img/look/formal-3.jpg',
   './img/look/smart-1.jpg',
   './img/look/smart-2.jpg',
-  './img/look/smart-3.jpg'
+  './img/look/smart-3.jpg',
+  './img/tips/food.jpg',
+  './img/tips/mind.jpg',
+  './img/tips/move.jpg',
+  './img/tips/skin.jpg',
+  './img/tips/sleep.jpg',
+  './img/tips/work.jpg'
 ];
 
 // Tải các ảnh còn thiếu; lỗi ảnh không được làm hỏng việc cài app

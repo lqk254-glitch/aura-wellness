@@ -98,6 +98,7 @@ window.Aura.Views.Home = (function () {
               <div class="row-wrap" style="padding-top:4px;">
                 <button class="hero-pill-btn" data-nav="fitness" data-sub="nutrition">Bữa ăn & Đi chợ</button>
                 <button class="hero-pill-btn" data-nav="fitness" data-sub="wellness">Thư giãn & Thở</button>
+                <button class="hero-pill-btn" data-nav="tips">Sổ mẹo</button>
                 <button class="hero-pill-btn" data-paste-health="1">Dán Apple Health</button>
                 <button class="hero-pill-btn solid" data-open-assistant="1">✦ Hỏi Aura</button>
               </div>
@@ -218,6 +219,8 @@ window.Aura.Views.Home = (function () {
           </section>
 
           <div class="stack-md">
+            ${window.Aura.Views.Tips.homeCard()}
+
             <section class="card stack-sm">
               <div class="row-between">
                 <div>
@@ -334,6 +337,8 @@ window.Aura.Views.Home = (function () {
         rerender();
       });
     });
+
+    window.Aura.Views.Tips.bindHome(root, rerender);
 
     root.querySelector('#btn-edit-habits').addEventListener('click', () => window.Aura.Views.Habits.open());
 

@@ -1,7 +1,7 @@
 # Aura — Ứng dụng Sống khỏe & Phong cách Cá nhân (PWA)
 
 **Live Demo:** https://aura-khanh.vercel.app  
-**Version:** `v1.10.0` (Phase 1 + Phase 2 + Phase 3)  
+**Version:** `v1.11.0` (Phase 1 + Phase 2 + Phase 3)  
 **Target Devices:** iPhone (Safari "Add to Home Screen") & macOS (Safari "Add to Dock" / Chrome PWA)  
 **Tech Stack:** Zero-dependency Vanilla HTML5 / CSS3 / ES6+ JavaScript, Service Worker (offline-first, Safari redirect-safe), `localStorage`, Web Crypto API (`AES-256-GCM`), Open-Meteo Free Weather API.
 
@@ -17,7 +17,7 @@
 aura/
 ├── index.html              # App shell, mobile header, desktop sidebar, 5-tab bottom nav
 ├── manifest.json           # Cấu hình PWA (start_url: "./", standalone)
-├── sw.js                   # Service Worker v1.10.0 (cache-first static, network-first navigate, chống redirect Safari)
+├── sw.js                   # Service Worker v1.11.0 (cache-first static, network-first navigate, chống redirect Safari)
 ├── vercel.json             # Cấu hình tĩnh cho Vercel (không dùng cleanUrls để tránh lỗi 308 trên Safari)
 ├── server.rb               # Local HTTP server dùng Ruby tích hợp trên macOS (port 8080)
 ├── start-aura.command      # Shortcut click đúp chạy nhanh trên macOS
@@ -31,6 +31,7 @@ aura/
     ├── weather.js          # Đồng bộ thời tiết trực tiếp 7 thành phố VN qua Open-Meteo + fallback offline
     ├── sync.js             # Cầu nối Apple Health Shortcuts (?sync_steps=...), nhập CSV/XML, két mã hóa AES-256-GCM & GitHub Gist Sync
     ├── data.js             # Dữ liệu bài tập (tạ đơn, dây kháng lực, xà đơn, ngoài trời), phối đồ VN, kiểu tóc, thực đơn Việt
+    ├── tips.js             # Sổ mẹo: thư viện mẹo có nguồn, cảnh báo đỏ, thử 7 ngày, câu hỏi & đọc trả lời Gemini
     ├── plan.js             # Sinh kế hoạch ngày thích ứng theo giấc ngủ & cảm nhận
     ├── app.js              # SPA router 5 tab, điều khiển theme, modal & toast
     └── views/
@@ -44,6 +45,7 @@ aura/
         ├── history.js      # Lịch sử tập, kỷ lục cá nhân, gợi ý tăng tiến
         ├── weight.js       # Biểu đồ cân nặng & dự báo
         ├── habits.js       # Thêm / sửa / xóa thói quen
+        ├── tips.js         # Sổ mẹo: dán link TikTok / Facebook, kiểm chứng, thử 7 ngày
         ├── health.js       # Dán số liệu Apple Health
         └── assistant.js    # Trợ lý Aura chat tiếng Việt (chạy offline rule-based + tùy chọn API LLM)
 ```

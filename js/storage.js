@@ -159,6 +159,9 @@ window.Aura.Storage = (function () {
 
     lastHealthSync: null,
 
+    // Sổ mẹo: xem js/tips.js
+    tips: [],
+
     // Lịch sử buổi tập: [{ date, title, minutes, exercises: [{ id, sets: [{ kg, reps }] }] }]
     workoutLogs: [],
     // Buổi tập đang dở trong ngày (null nếu không có)
@@ -559,6 +562,14 @@ window.Aura.Storage = (function () {
     }))
   });
 
+  const validTip = (t) => isObj(t) && !!t.id && !!(t.title || t.lib);
+  const cleanTip = (t) => {
+    const start = isObj(t.trial) && /^\d{4}-\d{2}-\d{2}$/.test(t.trial.start) ? t.trial.start : null;
+    const trial = start ? { start, done: (Array.isArray(t.trial.done) ? t.trial.done : []).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)) } : null;
+    const status = ['saved', 'trying', 'kept', 'dropped'].includes(t.status) && (t.status !== 'trying' || trial) ? t.status : 'saved';
+    return { ...t, id: String(t.id), title: String(t.title || ''), text: String(t.text || ''), status, trial };
+  };
+
   // Nhập toàn bộ hoặc không gì cả: file sai / bộ nhớ đầy thì khôi phục nguyên trạng
   function importAll(obj) {
     if (!isObj(obj)) return false;
@@ -582,6 +593,7 @@ window.Aura.Storage = (function () {
         if (Array.isArray(def)) {
           if (!Array.isArray(v)) return false;
           next[k] = k === 'workoutLogs' ? v.filter(validWorkout).map(cleanWorkout)
+            : k === 'tips' ? v.filter(validTip).map(cleanTip)
             : k === 'habits' ? v.filter((h) => isObj(h) && h.id && h.title).map((h) => ({ ...h, id: String(h.id), title: String(h.title) }))
               : v;
         } else if (isObj(def)) {
