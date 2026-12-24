@@ -274,6 +274,78 @@ window.Aura.Tips = (function () {
       caution: 'Mùi cơ thể thay đổi đột ngột hoặc rất nặng thì nên đi khám.',
       action: '',
       ref: { name: 'Yahoo, hỏi bác sĩ da liễu N. Vashi', url: 'https://www.yahoo.com/now/heres-why-natural-deodorant-gave-133000428.html' }
+    },
+    {
+      id: 'l_gingerskin', cat: 'skin', verdict: 'avoid', once: true,
+      title: 'Đắp gừng, kem đánh răng, giấm lên vết thâm nám',
+      why: 'Ba thứ này đều dễ gây kích ứng, giấm và gừng đã có ca bỏng da. Da người châu Á bị viêm hoặc bỏng thường sinh thêm sắc tố, nên vết nám có thể đậm hơn.',
+      how: 'Bôi kem chống nắng mỗi ngày, đội nón. Có thể thử sản phẩm chứa vitamin C hoặc retinoid. Nám lâu ngày thì gặp bác sĩ da liễu.',
+      caution: 'Đốm đen lớn dần, đổi màu, méo viền hoặc chảy máu thì đi khám sớm. Lỡ đắp mà rát thì rửa ngay bằng nước sạch.',
+      action: '',
+      ref: { name: 'American Academy of Dermatology', url: 'https://aad.org/public/everyday-care/skin-care-secrets/routine/fade-dark-spots' }
+    },
+    {
+      id: 'l_peanut', cat: 'life', verdict: 'good', once: true,
+      title: 'Bóp lạc rang trong túi lưới cho tróc vỏ',
+      why: 'Rang xong vỏ lụa giòn, hạt cọ vào nhau và vào lưới thì vỏ tróc rồi rơi ra ngoài. Cách này giống chà đậu trong khăn mà gọn hơn.',
+      how: 'Để lạc nguội bớt cho vỏ giòn, cho vào túi lưới, bóp nhẹ trên thau hoặc thùng rác.',
+      caution: 'Dùng túi lưới sạch. Lạc mốc hoặc có vị đắng lạ thì bỏ.',
+      action: 'Bóp lạc rang trong túi lưới',
+      ref: { name: 'Food52', url: 'https://food52.com/hotline/42797-questions-about-roasting-shelled-peanuts' }
+    },
+    {
+      id: 'l_rice', cat: 'life', verdict: 'avoid', once: true,
+      title: 'Bỏ đồ điện tử bị ướt vào thùng gạo',
+      why: 'Apple khuyên không làm vậy: bụi và mảnh gạo có thể lọt vào làm hỏng máy. Phần đúng của mẹo là tắt nguồn ngay.',
+      how: 'Tắt nguồn, rút sạc, lau khô, dốc nhẹ cho nước ra. Để nơi khô có gió hoặc trước quạt ít nhất một ngày rồi mới sạc.',
+      caution: 'Đừng sạc hay sấy nóng khi còn ướt. Đồ đang cắm điện thì ngắt cầu dao trước khi chạm vào. Pin phồng hoặc nóng thì mang đi sửa.',
+      action: '',
+      ref: { name: 'CBS News, theo Apple', url: 'https://www.cbsnews.com/news/apple-iphone-rice' }
+    },
+    {
+      id: 'l_potato', cat: 'life', verdict: 'avoid', once: true,
+      title: 'Cắm cành hoa vào khoai tây có mật ong rồi trồng',
+      why: 'Cục Công viên Singapore (NParks) đã kiểm tra và xếp loại Sai: củ khoai thối làm cành chết nhanh hơn, mật ong không giúp ra rễ.',
+      how: 'Cắt vát cành 10–15 cm, bỏ bớt lá, chấm thuốc kích rễ, cắm vào đất tơi ẩm. Để chỗ sáng, tránh nắng gắt.',
+      caution: 'Hoa mua ở tiệm khó ra rễ. Chỉ muốn chưng lâu thì thay nước và cắt gốc mỗi 1–2 ngày.',
+      action: '',
+      ref: { name: 'NParks Singapore', url: 'https://nparks.gov.sg/nparksbuzz/mar-issue-2022/gardening/debunking-online-gardening-hacks' }
+    },
+    {
+      id: 'l_wall', cat: 'life', verdict: 'good', once: true,
+      title: 'Lau vết bẩn trên tường bằng cồn, kem đánh răng, nước rửa chén',
+      why: 'Cả ba đều tẩy được vết trên tường: nước rửa chén tẩy dầu, cồn tẩy mực, kem đánh răng chà nhẹ vết xước.',
+      how: 'Bắt đầu với nước rửa chén pha loãng. Chưa sạch mới thêm chút cồn hoặc kem đánh răng trắng. Lau lại bằng khăn ẩm.',
+      caution: 'Thử ở góc khuất trước vì có thể bay màu hoặc bóng loang, nhất là sơn mờ. Dùng cồn thì mở cửa, tránh xa lửa.',
+      action: 'Lau vết bẩn trên tường, thử góc khuất trước',
+      ref: { name: 'The Spruce, đăng trên AOL', url: 'https://www.aol.com/articles/8-easy-ways-scuffs-marks-220900027.html' }
+    },
+    {
+      id: 'l_garlic', cat: 'life', verdict: 'mixed', once: true,
+      title: 'Bảo quản tỏi với trà khô và muối',
+      why: 'Trà khô và muối hút ẩm nên hợp lý phần nào, nhưng chưa thấy nguồn đáng tin nào thử cách này. Điều quan trọng là khô, mát và thoáng gió.',
+      how: 'Để tỏi nguyên củ, chưa bóc, trong rổ hoặc túi lưới ở chỗ mát, tối, có gió.',
+      caution: 'Đừng bỏ hũ kín vì tỏi dễ mốc. Tỏi mốc thì bỏ. Tỏi ngâm dầu phải để tủ lạnh và dùng sớm vì nguy cơ ngộ độc botulinum.',
+      action: 'Để tỏi trong túi lưới ở chỗ khô thoáng',
+      ref: { name: 'Đại học Cornell', url: 'https://smallfarms.cornell.edu/2020/07/secrets-of-storing-garlic' }
+    },
+    {
+      id: 'l_pad', cat: 'life', verdict: 'mixed', once: true,
+      title: 'Dán băng vệ sinh xịt nước hoa trong tủ quần áo',
+      why: 'Cách này chỉ làm tủ thơm một thời gian. Mùi hôi tủ thường do ẩm, nước hoa che mùi chứ không xử lý được ẩm.',
+      how: 'Lấy đồ ra, lau tủ, mở cửa cho khô. Đặt hộp hút ẩm hoặc túi than hoạt tính, chỉ cất đồ đã khô hẳn.',
+      caution: 'Đừng để nước hoa dính vào quần áo vì dễ ố. Tủ có đốm mốc thì phải lau mốc trước.',
+      action: 'Đặt hộp hút ẩm trong tủ quần áo',
+      ref: { name: 'Bustle', url: 'https://www.bustle.com/life/how-to-make-your-closet-smell-good-22765948' }
+    },
+    {
+      id: 'l_banana', cat: 'life', verdict: 'good', once: true,
+      title: 'Bọc màng bọc thực phẩm quanh cuống chuối',
+      why: 'Chuối tỏa khí ethylene khiến nó mau chín, nhiều nhất ở cuống. Food52 thử 4 ngày: chuối bọc cuống chín chậm hơn, tách từng quả rồi bọc thì chậm hơn chút nữa.',
+      how: 'Tách rời từng quả, bọc kín cuống, để xa táo, bơ, xoài chín. Chín vừa ý thì cất tủ lạnh, vỏ thâm nhưng ruột vẫn ngon.',
+      caution: 'Rửa vỏ thì sạch hơn nhưng không làm chuối ngừng chín. Rửa xong nhớ lau khô.',
+      action: 'Tách chuối, bọc cuống từng quả',
+      ref: { name: 'Food52', url: 'https://food52.com/blog/14734' }
     }
   ];
 
