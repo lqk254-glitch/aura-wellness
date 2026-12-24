@@ -19,7 +19,7 @@ window.Aura.Tips = (function () {
     { id: 'skin', label: 'Da & tóc', img: './img/tips/skin.jpg', words: ['da ', 'da mặt', 'mụn', 'tóc', 'chống nắng', 'serum', 'skincare', 'rửa mặt', 'thâm', 'nước hoa'] },
     { id: 'mind', label: 'Tinh thần', img: './img/tips/mind.jpg', words: ['stress', 'căng thẳng', 'lo âu', 'thở', 'thiền', 'biết ơn', 'cảm xúc', 'thư giãn', 'tắm lạnh'] },
     { id: 'work', label: 'Làm việc & học', img: './img/tips/work.jpg', words: ['tập trung', 'học', 'làm việc', 'ghi chú', 'năng suất', 'pomodoro', 'thói quen', 'trì hoãn', 'mắt', 'màn hình', 'giọng', 'email', 'dạy'] },
-    { id: 'life', label: 'Đời sống', img: '', words: ['nhà', 'dọn', 'giặt', 'bếp', 'tiền', 'tiết kiệm', 'du lịch', 'điện thoại', 'xe'] }
+    { id: 'life', label: 'Đời sống', img: './img/tips/life.jpg', words: ['nhà', 'dọn', 'giặt', 'bếp', 'tiền', 'tiết kiệm', 'du lịch', 'điện thoại', 'xe'] }
   ];
 
   const VERDICTS = {
@@ -192,6 +192,88 @@ window.Aura.Tips = (function () {
       caution: 'Khàn tiếng kéo dài vài tuần thì nên đi khám tai mũi họng.',
       action: 'Cho giọng nghỉ và uống nước giữa các ca dạy',
       ref: { name: 'NIDCD – Taking Care of Your Voice', url: 'https://www.nidcd.nih.gov/health/taking-care-your-voice' }
+    },
+    // ---- Đời sống: mẹo Khanh gửi 24/12/2026. once = việc làm khi cần, không cần thử 7 ngày ----
+    {
+      id: 'l_sticker', cat: 'life', verdict: 'good', once: true,
+      title: 'Hơ ấm nhãn dán trên bát đĩa rồi gỡ',
+      why: 'Hơi nóng làm mềm keo nên nhãn bong ra nguyên miếng.',
+      how: 'Dùng máy sấy tóc cách khoảng 15 cm, đưa qua lại 15–30 giây rồi gỡ từ mép. Còn dính keo thì ngâm nước ấm.',
+      caution: 'Đừng hơ trên bếp lửa: nhựa dễ chảy, thủy tinh nóng đột ngột dễ nứt.',
+      action: 'Hơ ấm nhãn dán rồi gỡ',
+      ref: { name: 'Apartment Therapy', url: 'https://www.apartmenttherapy.com/hairdryer-sticker-residue-trick-37482257' }
+    },
+    {
+      id: 'l_melon', cat: 'life', verdict: 'mixed', once: true,
+      title: 'Đặt tỏi lên dưa ăn dở để giữ tươi',
+      why: 'Dưa giữ được là nhờ bọc kín và tủ lạnh. Chưa thấy nguồn đáng tin nào nói tỏi giúp thêm, mà dưa lại dễ ám mùi.',
+      how: 'Cho dưa vào hộp sạch có nắp, cất tủ lạnh dưới 4–5°C ngay sau khi cắt. Ngon nhất là ăn trong hôm sau, để tối đa 4 ngày.',
+      caution: 'Dưa đã cắt để ngoài quá 2 tiếng thì bỏ, trời nóng còn nhanh hỏng hơn.',
+      action: 'Cất dưa đã cắt vào hộp kín, để tủ lạnh ngay',
+      ref: { name: 'Bộ Y tế Canada', url: 'https://www.canada.ca/en/health-canada/services/food-safety-fruits-vegetables/melons.html' }
+    },
+    {
+      id: 'l_coil', cat: 'life', verdict: 'avoid', once: true,
+      title: 'Bẻ hương muỗi ngâm giấm và nước hoa để đuổi muỗi',
+      why: 'Hương muỗi có tác dụng khi đốt, vì hoạt chất bay theo khói. Ngâm nước thì mất cơ chế đó, chỉ còn một bát nước có thuốc diệt côn trùng.',
+      how: 'Nằm màn, bật quạt, đổ hết nước đọng quanh nhà. Cần thì dùng hương muỗi đúng cách ở chỗ thoáng.',
+      caution: 'Bát nước này nguy hiểm nếu trẻ nhỏ hoặc thú cưng uống nhầm.',
+      action: '',
+      ref: { name: 'Orkin – How Do Mosquito Coils Work?', url: 'https://www.orkin.com/ask-orkin/do-mosquito-coils-work' }
+    },
+    {
+      id: 'l_actowel', cat: 'life', verdict: 'avoid', once: true,
+      title: 'Treo khăn ướt chắn gió điều hòa',
+      why: 'Điều hòa cần gió lưu thông. Chắn gió làm dàn lạnh quá lạnh, có thể đóng băng, máy chạy tốn điện hơn mà phòng lâu mát.',
+      how: 'Xoay cánh gió lên cao, giảm tốc độ quạt, hoặc mua tấm chắn gió điều hòa gắn cách miệng gió.',
+      caution: 'Khăn ướt có thể nhỏ nước vào máy và ổ điện, để lâu dễ mốc.',
+      action: '',
+      ref: { name: 'Lennox – Frozen AC Unit', url: 'https://www.lennox.com/buyers-guide/guide-to-hvac/faqs/freezing' }
+    },
+    {
+      id: 'l_towel', cat: 'life', verdict: 'mixed', once: true,
+      title: 'Ngâm khăn mặt hôi với kem đánh răng và muối',
+      why: 'Phần có ích là nước nóng và giặt lại. Kem đánh răng với muối không cần thiết, còn dễ để lại cặn trong khăn.',
+      how: 'Giặt nước nóng với nước giặt và nửa chén baking soda, xả kỹ, phơi nắng khô hẳn. Giặt khăn sau 3–5 lần dùng.',
+      caution: 'Xem nhãn khăn trước khi dùng nước nóng. Giặt rồi vẫn hôi thì thay khăn mới.',
+      action: 'Giặt khăn mặt bằng nước nóng, phơi khô hẳn',
+      ref: { name: 'NBC Washington, theo American Cleaning Institute', url: 'https://www.nbcwashington.com/news/local/getting-mildew-smell-out-of-towels/1897062/' }
+    },
+    {
+      id: 'l_drain', cat: 'life', verdict: 'mixed', once: true,
+      title: 'Lồng găng tay cao su vào ống thoát nước để chặn mùi',
+      why: 'Nguyên lý đúng: găng tay xẹp lại thành van một chiều, nước xuống được còn mùi và côn trùng khó lên. Van silicone bán sẵn cũng hoạt động như vậy.',
+      how: 'Dùng tạm thì được. Lâu dài nên mua van silicone đúng cỡ ống. Cống ít dùng thì thỉnh thoảng đổ một ca nước.',
+      caution: 'Găng tay dễ mục, giữ tóc và gây nghẹt. Đừng dùng cho ống máy giặt hoặc chỗ xả mạnh.',
+      action: 'Lắp van một chiều cho ống thoát nước',
+      ref: { name: 'Construction Specifier – Trap-seal devices', url: 'https://constructionspecifier.com/understanding-trap-seal-protection-devices/print' }
+    },
+    {
+      id: 'l_eggshell', cat: 'life', verdict: 'mixed', once: true,
+      title: 'Lắc vỏ trứng với nước rửa chén để rửa bình, chai',
+      why: 'Vỏ trứng vụn cọ được chỗ tay không với tới. Nhưng vỏ trứng sống có thể mang khuẩn Salmonella.',
+      how: 'Dùng vỏ trứng đã luộc, hoặc một nắm gạo sống cho sạch hơn. Thêm nước rửa chén, nước ấm, lắc mạnh rồi tráng kỹ.',
+      caution: 'Có thể làm xước nhựa, thủy tinh mỏng và đồ chống dính.',
+      action: 'Rửa bình cổ hẹp bằng gạo và nước rửa chén',
+      ref: { name: 'House Digest', url: 'https://www.housedigest.com/1365754/eggshells-wash-dishes' }
+    },
+    {
+      id: 'l_pan', cat: 'life', verdict: 'avoid', once: true,
+      title: 'Trộn rượu, baking soda, giấm để chảo hết dính',
+      why: 'Baking soda và giấm trung hòa nhau, sủi bọt xong gần như chỉ còn nước muối loãng. Hỗn hợp này không tạo được lớp chống dính.',
+      how: 'Chảo cháy: ngâm nước ấm với baking soda rồi cọ nhẹ. Chảo gang, thép: rửa sạch, lau khô, tráng dầu và đun nóng. Chảo chống dính đã tróc thì thay.',
+      caution: 'Rượu dễ bắt lửa, đừng đổ vào chảo nóng hoặc gần bếp đang cháy.',
+      action: '',
+      ref: { name: 'Apartment Therapy, hỏi nhà hóa học Virginia Tech', url: 'https://www.apartmenttherapy.com/vinegar-baking-soda-cleaning-mixture-myth-36880375' }
+    },
+    {
+      id: 'l_bodyodor', cat: 'skin', verdict: 'avoid', once: true,
+      title: 'Trộn xà phòng, baking soda, giấm để khử mùi cơ thể',
+      why: 'Baking soda và giấm trung hòa nhau nên không mạnh hơn xà phòng thường. Baking soda lại quá kiềm so với da, dễ gây rát và mẩn đỏ.',
+      how: 'Tắm bằng xà phòng, lau khô kỹ nách và bàn chân, dùng lăn khử mùi, thay áo mỗi ngày.',
+      caution: 'Mùi cơ thể thay đổi đột ngột hoặc rất nặng thì nên đi khám.',
+      action: '',
+      ref: { name: 'Yahoo, hỏi bác sĩ da liễu N. Vashi', url: 'https://www.yahoo.com/now/heres-why-natural-deodorant-gave-133000428.html' }
     }
   ];
 
@@ -329,6 +411,7 @@ window.Aura.Tips = (function () {
   // null = được thử; chuỗi = lý do không được
   function trialBlock(tip) {
     if (tip.verdict === 'avoid') return 'Mẹo này được đánh giá là không nên làm.';
+    if (tip.once) return 'Việc này làm khi cần, không cần thử 7 ngày.';
     const stop = tip.lib ? null : redFlags(`${tip.title} ${tip.text || ''}`).find((f) => f.level === 'stop');
     return stop ? stop.msg : null;
   }

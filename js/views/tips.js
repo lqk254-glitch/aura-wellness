@@ -244,6 +244,7 @@ window.Aura.Views.Tips = (function () {
     const id = saved ? esc(saved.id) : '';
     if (saved && saved.status === 'trying') return `<div class="tip-status">Đang thử — đánh dấu mỗi ngày ở Trang chủ</div><button class="btn btn-outline btn-sm" data-act="stop" data-id="${id}">Dừng thử</button>`;
     if (saved && saved.status === 'kept') return '<div class="tip-status">Đã nằm trong Thói quen hằng ngày</div>';
+    if (tip.once && tip.verdict !== 'avoid') return saved ? '<div class="tip-status">Đã lưu, mở lại khi cần dùng</div>' : '<button class="btn btn-primary" data-act="save">Lưu vào sổ</button>';
     const block = T.trialBlock(tip);
     if (block) return `<div class="tip-alert stop">${esc(block)}</div>`;
     const again = saved && saved.status === 'dropped';

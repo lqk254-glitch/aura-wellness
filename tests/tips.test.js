@@ -14,7 +14,7 @@ describe('thư viện mẹo', () => {
       assert.ok(T.CATS.some((c) => c.id === l.cat) && T.VERDICTS[l.verdict], l.id);
       assert.equal(l.verdict === 'avoid', l.action === '', l.id);
       assert.ok(l.action.length <= 80, l.id);
-      assert.equal(!!T.trialBlock(l), l.verdict === 'avoid', l.id);
+      assert.equal(!!T.trialBlock(l), l.verdict === 'avoid' || !!l.once, l.id);
     });
     T.CATS.filter((c) => c.img).forEach((c) => assert.ok(fs.existsSync(path.join(ROOT, c.img)), c.img));
   });
