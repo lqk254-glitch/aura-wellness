@@ -8,6 +8,9 @@ window.Aura.Views = window.Aura.Views || {};
 
 window.Aura.Views.Home = (function () {
   const esc = window.Aura.esc;
+  // Buổi nào người dùng tự mở / gập thì giữ nguyên khi vẽ lại; sang buổi mới thì tính lại
+  let periodToggles = {};
+  let periodSeen = -1;
 
   function getTimeGreeting() {
     const h = new Date().getHours();
@@ -60,6 +63,8 @@ window.Aura.Views.Home = (function () {
     const quote = D.ENCOURAGEMENTS[new Date().getDate() % D.ENCOURAGEMENTS.length];
 
     const planChecks = todayLog.planChecks || {};
+    const nowPeriod = window.Aura.Plan.currentPeriod();
+    if (nowPeriod !== periodSeen) { periodSeen = nowPeriod; periodToggles = {}; }
     const totalPlanItems = dailyPlan.sections.reduce((acc, s) => acc + s.items.length, 0);
     const donePlanItems = dailyPlan.sections.reduce((acc, s) => acc + s.items.filter((i) => planChecks[i.id]).length, 0);
 
@@ -195,12 +200,14 @@ window.Aura.Views.Home = (function () {
             </div>
 
             <div class="stack-md">
-              ${dailyPlan.sections.map((sec) => `
-                <div class="stack-xs">
-                  <div class="row-between">
-                    <strong style="font-size:13.5px; color:var(--text);">${sec.period}</strong>
-                    <span class="tiny">${sec.time}</span>
-                  </div>
+              ${dailyPlan.sections.map((sec, idx) => `
+                <details class="plan-period" data-period="${idx}" ${(idx in periodToggles ? periodToggles[idx] : idx === nowPeriod) ? 'open' : ''}>
+                  <summary>
+                    <strong>${sec.period}</strong>
+                    ${idx === nowPeriod ? '<span class="badge">Bây giờ</span>' : ''}
+                    <span class="tiny">${sec.items.filter((i) => planChecks[i.id]).length}/${sec.items.length}<span class="plan-time"> · ${sec.time}</span></span>
+                  </summary>
+                  <div class="stack-xs">
                   ${sec.items.map((item) => {
                     const checked = !!planChecks[item.id];
                     return `
@@ -213,12 +220,24 @@ window.Aura.Views.Home = (function () {
                       </div>
                     `;
                   }).join('')}
-                </div>
+                  </div>
+                </details>
               `).join('')}
             </div>
           </section>
 
           <div class="stack-md">
+            ${S.backupDue() ? `
+              <section class="card stack-sm" id="backup-card">
+                <div>
+                  <h2 class="section-title">Sao lưu nhật ký</h2>
+                  <p class="muted" style="margin:6px 0 0; font-size:13.5px;">Dữ liệu chỉ nằm trên máy này. Lưu một bản vào Tệp hoặc iCloud để không mất khi đổi máy hay xóa app.</p>
+                </div>
+                <div class="row-wrap">
+                  <button class="btn btn-primary btn-sm" id="btn-backup-now">Sao lưu ngay</button>
+                  <button class="btn btn-outline btn-sm" id="btn-backup-later">Để tuần sau</button>
+                </div>
+              </section>` : ''}
             ${window.Aura.Views.Tips.homeCard()}
 
             <section class="card stack-sm">
@@ -339,6 +358,22 @@ window.Aura.Views.Home = (function () {
     });
 
     window.Aura.Views.Tips.bindHome(root, rerender);
+
+    root.querySelectorAll('.plan-period > summary').forEach((el) => {
+      // Ghi lại khi bấm (không dùng sự kiện toggle vì nó cũng chạy lúc vẽ lại)
+      el.addEventListener('click', () => { periodToggles[el.parentElement.dataset.period] = !el.parentElement.open; });
+    });
+
+    const backupNow = root.querySelector('#btn-backup-now');
+    if (backupNow) {
+      backupNow.addEventListener('click', async () => {
+        if (await window.Aura.Sync.saveBackupFile()) {
+          window.Aura.App.toast('Đã tạo bản sao lưu');
+          rerender();
+        }
+      });
+      root.querySelector('#btn-backup-later').addEventListener('click', () => { S.snoozeBackup(); rerender(); });
+    }
 
     root.querySelector('#btn-edit-habits').addEventListener('click', () => window.Aura.Views.Habits.open());
 

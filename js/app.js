@@ -339,6 +339,9 @@ window.Aura.App = (function () {
     window.addEventListener('pageshow', (e) => { if (e.persisted) onResume(); });
     setInterval(refreshOnNewDay, 60000);
 
+    // Xin trình duyệt giữ dữ liệu lâu dài, tránh bị tự dọn khi máy đầy
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+
     render();
     registerSW();
     refreshWeather();

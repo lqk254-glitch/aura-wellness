@@ -268,7 +268,34 @@ window.Aura.Sync = (function () {
     return true;
   }
 
+  // Lưu file sao lưu JSON. App cài trên iPhone không tải file trực tiếp ổn định nên dùng bảng Chia sẻ → Lưu vào Tệp.
+  async function saveBackupFile() {
+    const S = window.Aura.Storage;
+    const name = `aura-backup-${S.getTodayKey()}.json`;
+    const text = JSON.stringify(S.exportAll(), null, 2);
+    const file = new File([text], name, { type: 'application/json' });
+    const touch = navigator.maxTouchPoints > 1;
+    if (touch && navigator.canShare && navigator.canShare({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file] });
+        S.markBackup();
+        return true;
+      } catch (err) {
+        if (err && err.name === 'AbortError') return false; // người dùng tự đóng bảng Chia sẻ
+      }
+    }
+    const url = URL.createObjectURL(file);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    S.markBackup();
+    return true;
+  }
+
   return {
+    saveBackupFile,
     ingestHealthUrlParams,
     parseHealthText,
     applyHealthText,

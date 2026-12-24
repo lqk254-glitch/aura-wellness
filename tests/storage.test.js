@@ -183,3 +183,18 @@ describe('sao lưu & khôi phục', () => {
     assert.equal(S.getDayLog().water, 2);
   });
 });
+
+test('nhắc sao lưu: đủ 5 ngày nhật ký thật, sao lưu xong im 14 ngày, để sau im 7 ngày', () => {
+  const log = (d) => [d, { date: d, water: 2 }];
+  const days = ['2026-12-18', '2026-12-19', '2026-12-20', '2026-12-21'];
+  assert.equal(loadAura({ stored: { dailyLogs: Object.fromEntries(days.map(log)) } }).Storage.backupDue(), false);
+  const A = loadAura({ stored: { dailyLogs: Object.fromEntries([...days, '2026-12-22'].map(log)) } });
+  assert.equal(A.Storage.backupDue(), true);
+  A.Storage.markBackup();
+  assert.equal(A.Storage.backupDue(), false);
+  A.setNow('2027-01-06T09:00:00');
+  assert.equal(A.Storage.backupDue(), true);
+  A.Storage.snoozeBackup();
+  A.setNow('2027-01-12T09:00:00');
+  assert.equal(A.Storage.backupDue(), false);
+});

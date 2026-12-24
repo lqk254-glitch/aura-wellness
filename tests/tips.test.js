@@ -132,3 +132,8 @@ test('sao lưu rồi nhập lại giữ nguyên sổ mẹo, dữ liệu hỏng t
   assert.ok(B.Storage.importAll(dump));
   assert.deepEqual(B.Tips.all().map((t) => [t.title, t.status]), [['Mẹo A', 'saved'], ['B', 'saved']]);
 });
+
+test('bỏ dấu để tìm', () => {
+  const { Tips: T } = loadAura();
+  assert.equal(T.fold('Đặt CHUỐI chín'), 'dat chuoi chin');
+});

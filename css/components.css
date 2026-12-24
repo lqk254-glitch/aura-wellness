@@ -1649,3 +1649,16 @@ a.btn { text-decoration: none; }
   .tip-grid, .tip-trials { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .tip-actions { flex-direction: row; flex-wrap: wrap; align-items: center; }
 }
+
+/* ---- v1.12.0 — Trang chủ theo buổi, tìm mẹo ---- */
+.tip-card[hidden], #tip-none[hidden] { display: none; }
+.plan-period > summary { display: flex; align-items: center; gap: 9px; min-height: 44px; padding: 0 2px; cursor: pointer; list-style: none; }
+.plan-period > summary::-webkit-details-marker { display: none; }
+.plan-period > summary strong { font-size: 14px; }
+.plan-period > summary .tiny { margin-left: auto; font-variant-numeric: tabular-nums; }
+.plan-period > summary::after { content: ''; width: 7px; height: 7px; margin: -3px 4px 0 2px; flex-shrink: 0; border-right: 1.8px solid var(--text-muted); border-bottom: 1.8px solid var(--text-muted); transform: rotate(45deg); transition: transform 0.2s; }
+.plan-period[open] > summary::after { transform: rotate(-135deg); margin-top: 4px; }
+.plan-period[open] > summary { margin-bottom: 6px; }
+.plan-period + .plan-period { border-top: 1px solid var(--border); padding-top: 6px; }
+.plan-period > summary > * { white-space: nowrap; }
+@media (max-width: 480px) { .plan-period > summary .badge ~ .tiny .plan-time { display: none; } }

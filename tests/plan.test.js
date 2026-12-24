@@ -34,3 +34,8 @@ test('mọi buổi tập trỏ tới bài có thật; ngày đau mỏi không gi
     .forEach((d) => d.exercises.forEach((id) => assert.ok(known.has(id), id))));
   assert.deepEqual(Data.getAdjustedWeeklyPlan('sore', 40)[0].exercises, ['ex_mobility_flow', 'ex_band_pullapart']);
 });
+
+test('buổi hiện tại theo giờ, qua nửa đêm vẫn là trước khi ngủ', () => {
+  const at = (h, m = 0) => Plan.currentPeriod(new Date(2026, 11, 24, h, m));
+  assert.deepEqual([at(3), at(6), at(11, 59), at(12), at(17, 30), at(21, 29), at(21, 30), at(0, 30)], [3, 0, 0, 1, 2, 2, 3, 3]);
+});

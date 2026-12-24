@@ -121,5 +121,12 @@ window.Aura.Plan = (function () {
     };
   }
 
-  return { generateDailyPlan };
+  // Buổi đang diễn ra: 0 sáng · 1 trưa chiều · 2 tối · 3 trước khi ngủ (sau nửa đêm vẫn tính là trước khi ngủ)
+  function currentPeriod(d = new Date()) {
+    const h = d.getHours() + d.getMinutes() / 60;
+    if (h < 4 || h >= 21.5) return 3;
+    return h < 12 ? 0 : h < 17.5 ? 1 : 2;
+  }
+
+  return { generateDailyPlan, currentPeriod };
 })();

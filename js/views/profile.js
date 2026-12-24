@@ -445,15 +445,8 @@ window.Aura.Views.Profile = (function () {
 
     const expBtn = root.querySelector('#btn-export-data');
     if (expBtn) {
-      expBtn.addEventListener('click', () => {
-        const blob = new Blob([JSON.stringify(S.exportAll(), null, 2)], { type: 'application/json' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `aura-backup-${S.getTodayKey()}.json`;
-        a.click();
-        URL.revokeObjectURL(url);
-        window.Aura.App.toast('Đã tải file sao lưu JSON ⬇');
+      expBtn.addEventListener('click', async () => {
+        if (await window.Aura.Sync.saveBackupFile()) window.Aura.App.toast('Đã tạo file sao lưu JSON ⬇');
       });
     }
 

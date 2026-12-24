@@ -364,6 +364,8 @@ window.Aura.Tips = (function () {
   ];
 
   const clean = (v, max) => String(v === null || v === undefined ? '' : v).normalize('NFC').replace(/\s+/g, ' ').trim().slice(0, max);
+  // Bỏ dấu để gõ "chuoi" vẫn ra "chuối"
+  const fold = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase();
   const cat = (id) => CATS.find((c) => c.id === id) || CATS[CATS.length - 1];
   const verdict = (id) => (Object.hasOwn(VERDICTS, id) ? VERDICTS[id] : VERDICTS.unchecked);
   const libItem = (id) => LIBRARY.find((l) => l.id === id) || null;
@@ -588,7 +590,7 @@ window.Aura.Tips = (function () {
   }
 
   return {
-    TRIAL_DAYS, CATS, VERDICTS, LIBRARY, cat, verdict, libItem, safeUrl, sourceOf, parsePaste, guessCat, redFlags,
+    fold, TRIAL_DAYS, CATS, VERDICTS, LIBRARY, cat, verdict, libItem, safeUrl, sourceOf, parsePaste, guessCat, redFlags,
     all, find, findByLib, findByUrl, add, addFromLibrary, remove, patch, trials, trialInfo, trialBlock, startTrial, toggleToday,
     finish, geminiPrompt, parseAnswer, applyAnswer, tipOfDay
   };

@@ -11,6 +11,7 @@ window.Aura.Views.Tips = (function () {
   const T = window.Aura.Tips;
   let tab = null;       // 'mine' | 'library'
   let filter = 'all';
+  let query = '';
 
   const App = () => window.Aura.App;
   const PLUS = '<svg class="line-icon tip-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
@@ -84,7 +85,7 @@ window.Aura.Views.Tips = (function () {
     const attr = isLib ? `data-tip-lib="${tip.id}"` : `data-tip-open="${esc(tip.id)}"`;
     const flag = !isLib && tip.verdict === 'unchecked' ? T.redFlags(`${tip.title} ${tip.text || ''}`)[0] : null;
     return `
-      <button class="tip-card" ${attr}>
+      <button class="tip-card" ${attr} data-cat="${esc(tip.cat)}" data-verdict="${esc(tip.verdict)}" data-search="${esc(T.fold([tip.title, tip.why, tip.text, tip.how, T.cat(tip.cat).label].join(' ')))}">
         ${thumb(tip.cat)}
         <span class="tip-card-body">
           <span class="tip-card-top">${badge(tip.verdict)}<span class="tiny">${esc([tip.source, T.cat(tip.cat).label].filter(Boolean).join(' · '))}</span></span>
@@ -101,8 +102,8 @@ window.Aura.Views.Tips = (function () {
     const trying = T.trials();
     const source = showing === 'library' ? T.LIBRARY : mine;
     const cats = T.CATS.filter((c) => source.some((t) => t.cat === c.id));
-    const active = cats.some((c) => c.id === filter) ? filter : 'all';
-    const list = source.filter((t) => active === 'all' || t.cat === active);
+    const avoid = source.filter((t) => t.verdict === 'avoid').length;
+    if (filter !== 'all' && !(filter === 'avoid' && avoid) && !cats.some((c) => c.id === filter)) filter = 'all';
 
     return `
       <div class="stack-lg">
@@ -128,12 +129,14 @@ window.Aura.Views.Tips = (function () {
             <button class="seg-btn ${showing === 'mine' ? 'active' : ''}" data-tip-tab="mine">Của mình (${mine.length})</button>
             <button class="seg-btn ${showing === 'library' ? 'active' : ''}" data-tip-tab="library">Aura đã kiểm (${T.LIBRARY.length})</button>
           </div>
-          ${cats.length > 1 ? `
+          ${source.length > 5 ? `<input class="input" type="search" id="tip-search" value="${esc(query)}" placeholder="Tìm mẹo, vd: chuoi, tuong, ngu" aria-label="Tìm mẹo" autocomplete="off" enterkeyhint="search">` : ''}
+          ${cats.length > 1 || avoid ? `
             <div class="tip-filters">
-              <button class="chip ${active === 'all' ? 'selected' : ''}" data-tip-filter="all">Tất cả</button>
-              ${cats.map((c) => `<button class="chip ${active === c.id ? 'selected' : ''}" data-tip-filter="${c.id}">${c.label}</button>`).join('')}
+              <button class="chip ${filter === 'all' ? 'selected' : ''}" data-tip-filter="all">${avoid ? 'Nên thử' : 'Tất cả'}</button>
+              ${avoid ? `<button class="chip ${filter === 'avoid' ? 'selected' : ''}" data-tip-filter="avoid">Nên tránh (${avoid})</button>` : ''}
+              ${cats.map((c) => `<button class="chip ${filter === c.id ? 'selected' : ''}" data-tip-filter="${c.id}">${c.label}</button>`).join('')}
             </div>` : ''}
-          ${list.length ? `<div class="tip-grid">${list.map((t) => tipCard(t, showing === 'library')).join('')}</div>` : `
+          ${source.length ? `<div class="tip-grid">${source.map((t) => tipCard(t, showing === 'library')).join('')}</div><p class="muted" id="tip-none" hidden>Chưa có mẹo nào khớp. Thử từ khác, hoặc dán mẹo mới để kiểm.</p>` : `
             <div class="card tip-empty">
               <img src="./img/tips/work.jpg" alt="" width="400" height="400">
               <strong>Sổ còn trống</strong>
@@ -359,8 +362,8 @@ window.Aura.Views.Tips = (function () {
     const hit = (name) => { const el = e.target.closest(`[data-tip-${name}]`); return el ? el.getAttribute(`data-tip-${name}`) : null; };
     let v;
     if (hit('add')) openAdd();
-    else if ((v = hit('tab'))) { tab = v; filter = 'all'; rerender(); }
-    else if ((v = hit('filter'))) { filter = v; rerender(); }
+    else if ((v = hit('tab'))) { tab = v; filter = 'all'; query = ''; rerender(); }
+    else if ((v = hit('filter'))) { filter = v; query = ''; rerender(); }
     else if ((v = hit('tick'))) { T.toggleToday(v); rerender(); }
     else if ((v = hit('keep')) || (v = hit('drop'))) {
       const keep = !!hit('keep');
@@ -375,7 +378,24 @@ window.Aura.Views.Tips = (function () {
   function bindTo(el, rerender) {
     if (el) el.addEventListener('click', (e) => onClick(e, rerender));
   }
-  const bind = (root, rerender) => bindTo(root.firstElementChild, rerender);
+  // Lọc ngay trên màn hình để ô tìm không mất con trỏ. Đang tìm thì tìm trong mọi nhóm.
+  function applyFilter(root) {
+    const words = T.fold(query).split(/\s+/).filter(Boolean);
+    const cards = [...root.querySelectorAll('.tip-card')];
+    cards.forEach((el) => {
+      const { cat, verdict, search } = el.dataset;
+      el.hidden = words.length ? !words.every((w) => search.includes(w))
+        : filter === 'avoid' ? verdict !== 'avoid' : verdict === 'avoid' || (filter !== 'all' && cat !== filter);
+    });
+    const none = root.querySelector('#tip-none');
+    if (none) none.hidden = cards.some((el) => !el.hidden);
+  }
+  function bind(root, rerender) {
+    bindTo(root.firstElementChild, rerender);
+    const box = root.querySelector('#tip-search');
+    if (box) box.addEventListener('input', () => { query = box.value; applyFilter(root); });
+    applyFilter(root);
+  }
   const bindHome = (root, rerender) => bindTo(root.querySelector('#home-tips'), rerender);
 
   return { render, bind, homeCard, bindHome, openAdd };

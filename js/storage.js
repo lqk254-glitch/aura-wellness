@@ -526,6 +526,16 @@ window.Aura.Storage = (function () {
     return Math.round(score);
   }
 
+  // ---- Nhắc sao lưu: có từ 5 ngày nhật ký thật và 14 ngày chưa sao lưu ----
+  function backupDue() {
+    const logs = get('dailyLogs');
+    if (Object.keys(logs).filter((k) => isLogged(logs[k])).length < 5) return false;
+    const next = getRaw('backupNext');
+    return !next || next <= isoDate(0);
+  }
+  const markBackup = () => setRaw('backupNext', isoDate(14));
+  const snoozeBackup = () => setRaw('backupNext', isoDate(7));
+
   // Mặc định loại token / API key. Chỉ bản sao lưu mã hóa mới được kèm khóa bí mật.
   function exportAll({ includeSecrets = false } = {}) {
     const dump = {};
@@ -651,6 +661,9 @@ window.Aura.Storage = (function () {
     getHabitStreak,
     getDailyProgressPercent,
     exportAll,
+    backupDue,
+    markBackup,
+    snoozeBackup,
     importAll,
     resetAll
   };
