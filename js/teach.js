@@ -50,7 +50,7 @@ window.Aura.Teach = (function () {
     },
     lessons: (l) => str(l.title) && isDate(l.date) && {
       id: str(l.id), classId: str(l.classId), date: l.date, title: str(l.title, 160), goal: str(l.goal), steps: str(l.steps, 2000),
-      homework: str(l.homework), url: safeUrl(l.url), status: STATUS[l.status] ? l.status : 'draft'
+      homework: str(l.homework, 1200), url: safeUrl(l.url), status: STATUS[l.status] ? l.status : 'draft'
     },
     tasks: (t) => str(t.title) && {
       id: str(t.id), title: str(t.title, 160), due: isDate(t.due) ? t.due : '', prio: PRIO[t.prio] ? t.prio : 'mid', classId: str(t.classId),

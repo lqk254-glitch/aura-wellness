@@ -1801,3 +1801,6 @@ label.field .field-label { font-size: 13px; }
   .lesson-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .st-row { display: grid; grid-template-columns: 150px 184px minmax(0, 1fr) auto; }
 }
+.teach-import { position: relative; overflow: hidden; cursor: pointer; }
+.teach-import input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.teach-import:focus-within { outline: 2px solid #FAF8F3; outline-offset: 2px; }

@@ -277,6 +277,7 @@ window.Aura.Views.Teach = (function () {
           <p>Nhập lớp và giờ dạy một lần. Aura tự lặp lại mỗi tuần, nhắc buổi chưa soạn, và dời bữa tối, giờ tập quanh giờ dạy.</p>
           <div class="row-wrap">
             <button class="hero-pill-btn solid" data-t="class">Thêm lớp đầu tiên</button>
+            <label class="hero-pill-btn teach-import">Nhập từ tệp<input type="file" accept="application/json,.json" data-teach-file></label>
             <button class="hero-pill-btn" data-t="sample">Xem thử với dữ liệu mẫu</button>
           </div>
         </section></div>`;
@@ -524,7 +525,24 @@ window.Aura.Views.Teach = (function () {
     if (el) el.focus({ preventScroll: true });
   }
 
-  const bind = (root, rerender) => root.firstElementChild.addEventListener('click', (e) => onClick(e, rerender));
+  // Chỉ nhận phần Giảng dạy trong tệp, không đụng tới nhật ký sức khỏe
+  async function importFile(input, rerender) {
+    try {
+      const { teach } = JSON.parse(await input.files[0].text());
+      if (!teach || !T.clean(teach).classes.length || !window.Aura.Storage.importAll({ teach })) throw new Error('invalid');
+      sub = 'today';
+      rerender();
+      App().toast(`Đã nhập ${T.list('classes').length} lớp, ${T.list('students').length} học viên`);
+    } catch (_e) {
+      App().toast('Tệp này không có dữ liệu lớp học', true);
+      input.value = '';
+    }
+  }
+  function bind(root, rerender) {
+    root.firstElementChild.addEventListener('click', (e) => onClick(e, rerender));
+    const file = root.querySelector('[data-teach-file]');
+    if (file) file.addEventListener('change', () => { if (file.files[0]) importFile(file, rerender); });
+  }
   function bindHome(root, rerender) {
     const el = root.querySelector('#home-teach');
     if (el) el.addEventListener('click', (e) => onClick(e, rerender));
