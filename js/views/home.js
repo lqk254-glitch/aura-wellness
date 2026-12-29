@@ -103,6 +103,7 @@ window.Aura.Views.Home = (function () {
               <div class="row-wrap" style="padding-top:4px;">
                 <button class="hero-pill-btn" data-nav="fitness" data-sub="nutrition">Bữa ăn & Đi chợ</button>
                 <button class="hero-pill-btn" data-nav="fitness" data-sub="wellness">Thư giãn & Thở</button>
+                <button class="hero-pill-btn" data-nav="teach">Giảng dạy</button>
                 <button class="hero-pill-btn" data-nav="tips">Sổ mẹo</button>
                 <button class="hero-pill-btn" data-paste-health="1">Dán Apple Health</button>
                 <button class="hero-pill-btn solid" data-open-assistant="1">✦ Hỏi Aura</button>
@@ -179,6 +180,8 @@ window.Aura.Views.Home = (function () {
           </div>
         </section>
 
+        ${window.Aura.Views.Teach.homeCard()}
+
         <!-- Bố cục 2 cột thoáng đãng: Kế hoạch hôm nay + Thói quen & Phong cách -->
         <div class="grid-home-split">
           <section class="card stack-md">
@@ -198,6 +201,8 @@ window.Aura.Views.Home = (function () {
             <div class="card-soft" style="font-size:13px; color:var(--text-secondary); border-left:3px solid var(--sage);">
               ${dailyPlan.adaptationNote}
             </div>
+
+            ${dailyPlan.teachNote ? `<div class="card-soft teach-note">${dailyPlan.teachNote}</div>` : ''}
 
             <div class="stack-md">
               ${dailyPlan.sections.map((sec, idx) => `
@@ -358,6 +363,7 @@ window.Aura.Views.Home = (function () {
     });
 
     window.Aura.Views.Tips.bindHome(root, rerender);
+    window.Aura.Views.Teach.bindHome(root, rerender);
 
     root.querySelectorAll('.plan-period > summary').forEach((el) => {
       // Ghi lại khi bấm (không dùng sự kiện toggle vì nó cũng chạy lúc vẽ lại)

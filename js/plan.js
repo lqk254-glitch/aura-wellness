@@ -110,11 +110,54 @@ window.Aura.Plan = (function () {
       }
     ];
 
+    // Ngày có lớp: dời bữa tối, buổi tập và thêm bước hạ nhịp theo giờ dạy
+    const load = window.Aura.Teach ? window.Aura.Teach.dayLoad(undefined, todaySession.duration) : null;
+    let teachNote = '';
+    if (load) {
+      const [morning, noon, evening, night] = sections.map((s) => s.items);
+      const at = (t) => (t < '12:00' ? morning : t < '17:30' ? noon : evening);
+      const bottle = {
+        id: 'p_t1',
+        title: 'Mang bình nước 500ml vào lớp, nhấp đều khi giảng',
+        meta: `Hôm nay ${load.count} buổi, bắt đầu ${load.first}, tan ${load.lastEnd}`
+      };
+      // Lớp tối thì đặt trước bước tắm sau giờ dạy
+      if (at(load.first) === evening) evening.splice(evening.findIndex((i) => i.id === 'p_e3'), 0, bottle);
+      else at(load.first).push(bottle);
+      if (load.dinnerBy) {
+        const dinner = evening.find((i) => i.id === 'p_e2');
+        dinner.title = `Ăn tối gọn, giàu đạm, xong trước ${load.dinnerBy}`;
+        dinner.meta = load.dinnerBy < '17:30'
+          ? 'Ăn sớm vì lớp bắt đầu sớm. Mang chuối hoặc sữa chua cho giờ nghỉ'
+          : 'Ăn trước giờ dạy để không phải ăn khuya sau lớp';
+        const workout = evening.find((i) => i.id === 'p_e1');
+        if (load.workoutAt) {
+          workout.title = `${load.workoutAt} · ${workout.title}`;
+          workout.meta = 'Dời lên trước giờ dạy vì tối nay có lớp';
+          evening.splice(evening.indexOf(workout), 1);
+          at(load.workoutAt).push(workout);
+          evening.find((i) => i.id === 'p_e3').title = 'Tắm thư giãn sau giờ dạy + chu trình chăm sóc da buổi tối';
+        } else {
+          workout.title = 'Giãn cơ 10 phút giữa các buổi dạy';
+          workout.meta = 'Lịch dạy kín, giữ nhịp nhẹ và để buổi tập sang ngày trống hơn';
+        }
+        teachNote = `Tối nay có lớp: ăn trước ${load.dinnerBy}${load.workoutAt ? `, tập lúc ${load.workoutAt}` : ', chỉ giãn cơ nhẹ'}${load.late ? `, tan lớp ${load.lastEnd} thì hạ nhịp rồi ngủ` : ''}.`;
+      }
+      if (load.late) {
+        night.unshift({
+          id: 'p_t2',
+          title: 'Hạ nhịp 10 phút sau lớp: đèn dịu, thở chậm, chưa mở tin nhắn',
+          meta: `Lớp tan ${load.lastEnd}. Bài chấm và tin nhắn để sáng mai`
+        });
+      }
+    }
+
     const dateLabel = new Date().toLocaleDateString('vi-VN', { weekday: 'long', day: 'numeric', month: 'long' });
 
     return {
       dateLabel: dateLabel.charAt(0).toUpperCase() + dateLabel.slice(1),
       adaptationNote,
+      teachNote,
       lowEnergy,
       todaySession,
       sections

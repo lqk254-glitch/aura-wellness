@@ -24,6 +24,8 @@ window.Aura.App = (function () {
   // Có trong sidebar Mac; trên iPhone mở từ Trang chủ để thanh dưới vẫn đủ 5 mục
   const TIPS_TAB = { id: 'tips', label: 'Sổ mẹo', icon: '<svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.7 10.7c.7.6 1.2 1.4 1.2 2.3h5c0-.9.5-1.7 1.2-2.3A6 6 0 0 0 12 3z"/></svg>' };
 
+  const TEACH_TAB = { id: 'teach', label: 'Giảng dạy', icon: '<svg viewBox="0 0 24 24"><path d="M12 6.5C10 5 7 4.5 3 4.5v13c4 0 7 .5 9 2 2-1.5 5-2 9-2v-13c-4 0-7 .5-9 2z"/><path d="M12 6.5v13"/></svg>' };
+
   function applyTheme(theme) {
     document.documentElement.setAttribute('data-theme', theme);
     const metaTheme = document.querySelector('meta[name="theme-color"]');
@@ -48,6 +50,7 @@ window.Aura.App = (function () {
     if (tab === 'fitness' && sub) {
       window.Aura.Views.Fitness.setSub(sub);
     }
+    if (tab === 'teach') window.Aura.Views.Teach.setSub(sub || 'today');
     render();
     window.scrollTo(0, 0);
     document.documentElement.scrollTop = 0;
@@ -181,6 +184,7 @@ window.Aura.App = (function () {
       style: window.Aura.Views.Style,
       progress: window.Aura.Views.Progress,
       tips: window.Aura.Views.Tips,
+      teach: window.Aura.Views.Teach,
       profile: window.Aura.Views.Profile
     };
 
@@ -298,7 +302,7 @@ window.Aura.App = (function () {
     const bottomNav = document.getElementById('bottom-nav');
 
     if (sidebarNav) {
-      sidebarNav.innerHTML = [...NAV_TABS.slice(0, 4), TIPS_TAB, NAV_TABS[4]].map((t) => `
+      sidebarNav.innerHTML = [NAV_TABS[0], TEACH_TAB, ...NAV_TABS.slice(1, 4), TIPS_TAB, NAV_TABS[4]].map((t) => `
         <button class="sidebar-item" data-tab="${t.id}">
           <span class="nav-icon">${t.icon}</span>
           <span>${t.label}</span>

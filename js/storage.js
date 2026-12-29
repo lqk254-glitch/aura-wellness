@@ -162,6 +162,9 @@ window.Aura.Storage = (function () {
     // Sổ mẹo: xem js/tips.js
     tips: [],
 
+    // Giảng dạy: xem js/teach.js
+    teach: { classes: [], lessons: [], tasks: [], students: [], links: [], extra: [], off: [] },
+
     // Lịch sử buổi tập: [{ date, title, minutes, exercises: [{ id, sets: [{ kg, reps }] }] }]
     workoutLogs: [],
     // Buổi tập đang dở trong ngày (null nếu không có)
@@ -608,7 +611,7 @@ window.Aura.Storage = (function () {
               : v;
         } else if (isObj(def)) {
           if (!isObj(v)) return false;
-          next[k] = coerceNumbers(def, { ...def, ...v });
+          next[k] = k === 'teach' ? window.Aura.Teach.clean(v) : coerceNumbers(def, { ...def, ...v });
         } else if (def === null || typeof v === typeof def) {
           next[k] = v;
         }

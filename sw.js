@@ -1,4 +1,4 @@
-const CACHE_NAME = 'aura-pwa-v1.12.0';
+const CACHE_NAME = 'aura-pwa-v1.13.0';
 // Phải trùng với ?v=... trong index.html
 const VERSION = CACHE_NAME.replace('aura-pwa-v', '');
 const ASSETS = [
@@ -15,12 +15,14 @@ const ASSETS = [
   './js/data.js',
   './js/plan.js',
   './js/tips.js',
+  './js/teach.js',
   './js/views/history.js',
   './js/views/habits.js',
   './js/views/session.js',
   './js/views/weight.js',
   './js/views/health.js',
   './js/views/tips.js',
+  './js/views/teach.js',
   './js/views/home.js',
   './js/views/fitness.js',
   './js/views/style.js',
