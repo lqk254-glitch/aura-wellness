@@ -111,3 +111,27 @@ test('sao lưu và nhập lại; dữ liệu hỏng bị loại', () => {
   assert.ok(B.Storage.importAll({ teach: { classes: 'x', links: [{ id: 'k', title: 't', url: 'javascript:alert(1)' }], lessons: [null, { id: 1 }], extra: [{ id: 'e', date: '2026-12-23', start: '22:00', end: '20:00' }] } }));
   assert.deepEqual([B.Teach.list('classes'), B.Teach.list('links'), B.Teach.list('lessons'), B.Teach.list('extra')], [[], [], [], []]);
 });
+
+test('bữa tối không đè lên lớp chiều kéo sang tối', () => {
+  const at = (slots) => aura({ classes: [cls(slots.map(([start, end]) => ({ dow: 3, start, end })))] });
+  const A = at([['16:30', '19:00']]);
+  assert.deepEqual([A.Teach.dayLoad('2026-12-23', 40).dinnerBy, A.Teach.dayLoad('2026-12-23', 40).dinnerAfter], ['', '19:00']);
+  assert.match(planOf(A).teachNote, /sau lớp lúc 19:00/);
+  assert.equal(at([['16:30', '19:00'], ['19:15', '21:00']]).Teach.dayLoad('2026-12-23').dinnerAfter, '21:00');
+  assert.equal(at([['15:00', '17:00'], ['17:45', '19:15']]).Teach.dayLoad('2026-12-23').dinnerBy, '17:30');
+});
+
+test('ăn sớm thì bữa tối nằm trong nhóm Trưa & Chiều', () => {
+  const p = planOf(aura({ classes: [cls([{ dow: 3, start: '17:45', end: '19:15' }])] }));
+  assert.ok(ids(p)[1].includes('p_e2') && !ids(p)[2].includes('p_e2'));
+});
+
+test('dán danh sách học viên: bộ nhớ đầy thì không lưu nửa chừng', () => {
+  const A = aura({ classes: [cls([])] });
+  A.localStorage.full = true;
+  assert.equal(A.Teach.addStudents('c1', ['A', 'B']), false);
+  A.localStorage.full = false;
+  assert.equal(A.Teach.list('students').length, 0);
+  assert.ok(A.Teach.addStudents('c1', ['A', 'B']));
+  assert.equal(A.Teach.list('students').length, 2);
+});

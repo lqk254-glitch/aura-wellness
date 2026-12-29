@@ -124,12 +124,17 @@ window.Aura.Plan = (function () {
       // Lớp tối thì đặt trước bước tắm sau giờ dạy
       if (at(load.first) === evening) evening.splice(evening.findIndex((i) => i.id === 'p_e3'), 0, bottle);
       else at(load.first).push(bottle);
-      if (load.dinnerBy) {
+      if (load.dinnerBy || load.dinnerAfter) {
         const dinner = evening.find((i) => i.id === 'p_e2');
-        dinner.title = `Ăn tối gọn, giàu đạm, xong trước ${load.dinnerBy}`;
-        dinner.meta = load.dinnerBy < '17:30'
-          ? 'Ăn sớm vì lớp bắt đầu sớm. Mang chuối hoặc sữa chua cho giờ nghỉ'
-          : 'Ăn trước giờ dạy để không phải ăn khuya sau lớp';
+        if (load.dinnerAfter) {
+          dinner.title = `Ăn tối nhẹ, giàu đạm, sau lớp lúc ${load.dinnerAfter}`;
+          dinner.meta = 'Ăn nhẹ một quả chuối hoặc hộp sữa chua trước khi vào lớp để không đói lả';
+        } else {
+          dinner.title = `Ăn tối gọn, giàu đạm, xong trước ${load.dinnerBy}`;
+          dinner.meta = load.dinnerBy < '17:30'
+            ? 'Ăn sớm vì lớp bắt đầu sớm. Mang chuối hoặc sữa chua cho giờ nghỉ'
+            : 'Ăn trước giờ dạy để không phải ăn khuya sau lớp';
+        }
         const workout = evening.find((i) => i.id === 'p_e1');
         if (load.workoutAt) {
           workout.title = `${load.workoutAt} · ${workout.title}`;
@@ -141,7 +146,12 @@ window.Aura.Plan = (function () {
           workout.title = 'Giãn cơ 10 phút giữa các buổi dạy';
           workout.meta = 'Lịch dạy kín, giữ nhịp nhẹ và để buổi tập sang ngày trống hơn';
         }
-        teachNote = `Tối nay có lớp: ăn trước ${load.dinnerBy}${load.workoutAt ? `, tập lúc ${load.workoutAt}` : ', chỉ giãn cơ nhẹ'}${load.late ? `, tan lớp ${load.lastEnd} thì hạ nhịp rồi ngủ` : ''}.`;
+        // Ăn sớm thì đưa lên nhóm Trưa & Chiều để thấy kịp
+        if (load.dinnerBy && load.dinnerBy < '17:30') {
+          evening.splice(evening.indexOf(dinner), 1);
+          noon.push(dinner);
+        }
+        teachNote = `Tối nay có lớp: ${load.dinnerBy ? `ăn trước ${load.dinnerBy}` : `ăn sau lớp lúc ${load.dinnerAfter}`}${load.workoutAt ? `, tập lúc ${load.workoutAt}` : ', chỉ giãn cơ nhẹ'}${load.late ? `, tan lớp ${load.lastEnd} thì hạ nhịp rồi ngủ` : ''}.`;
       }
       if (load.late) {
         night.unshift({

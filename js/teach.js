@@ -90,6 +90,12 @@ window.Aura.Teach = (function () {
     return write({ [kind]: old ? all.map((x) => (x.id === next.id ? next : x)) : [...all, next] }) ? next : null;
   }
 
+  // Ghi cả danh sách một lần: hoặc lưu hết, hoặc không lưu ai
+  function addStudents(classId, names) {
+    const add = names.map((name) => CLEAN.students({ id: uid('s'), name, classId })).filter(Boolean);
+    return write({ students: [...list('students'), ...add] });
+  }
+
   function remove(kind, id) {
     const d = data();
     const patch = { [kind]: d[kind].filter((x) => x.id !== id) };
@@ -170,18 +176,22 @@ window.Aura.Teach = (function () {
   }
 
   // ---- Nối lịch dạy với kế hoạch sống khỏe ----
-  // Ăn xong 60 phút trước lớp tối; buổi tập kết thúc 45 phút trước bữa ăn; lớp tan từ 20:30 tính là muộn.
+  // Buổi tập kết thúc 45 phút trước bữa ăn; lớp tan từ 20:30 tính là muộn.
   function dayLoad(date = S.getTodayKey(), workoutMins = 40) {
     const all = sessions(date);
     if (!all.length) return null;
     const last = all.reduce((a, s) => (s.end > a.end ? s : a));
     const evening = all.find((s) => mins(s.end) > 18 * 60 + 30);
-    const load = { count: all.length, minutes: totalMins(all), first: all[0].start, lastEnd: last.end, late: mins(last.end) >= 20 * 60 + 30, dinnerBy: '', workoutAt: '' };
-    if (evening && mins(evening.start) >= 17 * 60) {
-      load.dinnerBy = hhmm(mins(evening.start) - 60);
-      const free = (from) => all.every((s) => from + workoutMins + 30 <= mins(s.start) || from >= mins(s.end) + 30);
-      const beforeDinner = Math.floor((mins(load.dinnerBy) - 45 - workoutMins) / 15) * 15;
-      const slot = [beforeDinner, 6 * 60 + 30].find((t) => t >= 6 * 60 && (t >= 15 * 60 || t < 8 * 60) && free(t));
+    const load = { count: all.length, minutes: totalMins(all), first: all[0].start, lastEnd: last.end, late: mins(last.end) >= 20 * 60 + 30, dinnerBy: '', dinnerAfter: '', workoutAt: '' };
+    if (evening) {
+      const start = mins(evening.start);
+      const busy = (from, to) => all.some((s) => from < mins(s.end) && to > mins(s.start));
+      // Ưu tiên ăn xong trước lớp 60 phút; sát lớp trước thì dùng giờ nghỉ; không kịp thì ăn sau lớp
+      const by = start < 17 * 60 ? undefined : [start - 60, start - 15].find((x) => !busy(x - 30, x));
+      if (by !== undefined) load.dinnerBy = hhmm(by);
+      else load.dinnerAfter = hhmm([mins(evening.end), mins(last.end)].find((x) => !busy(x, x + 30)));
+      const before = Math.floor(((by === undefined ? start : by) - 45 - workoutMins) / 15) * 15;
+      const slot = [before, 6 * 60 + 30].find((x) => (x >= 15 * 60 || x === 6 * 60 + 30) && !busy(x - 30, x + workoutMins + 30));
       load.workoutAt = slot === undefined ? '' : hhmm(slot);
     }
     return load;
@@ -240,7 +250,7 @@ window.Aura.Teach = (function () {
   const clearAll = () => S.set('teach', clean({}));
 
   return {
-    SKILLS, LEVELS, STATUS, PRIO, COLORS, safeUrl, clean, list, find, save, remove, parse, addDays, mins, sessions, cancelSession, cancelled, restoreDay,
+    SKILLS, LEVELS, STATUS, PRIO, COLORS, safeUrl, clean, list, find, save, addStudents, remove, parse, addDays, mins, sessions, cancelSession, cancelled, restoreDay,
     weekOf, totalMins, nextSession, openTasks, dueTasks, toggleTask, toggleSub, concerns, attention, closeHomework, dayLoad,
     lessonPrompt, studentPrompt, loadSample, isSample, clearAll
   };

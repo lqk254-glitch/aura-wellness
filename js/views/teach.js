@@ -116,8 +116,9 @@ window.Aura.Views.Teach = (function () {
     if (!load) return '';
     const steps = [
       load.workoutAt && [load.workoutAt, 'Tập xong trước khi ăn'],
-      load.dinnerBy && [load.dinnerBy, 'Ăn tối xong, nghỉ 1 tiếng rồi vào lớp'],
-      load.late && [load.lastEnd, 'Tan lớp, hạ nhịp 10 phút, chưa mở tin nhắn'],
+      load.dinnerBy && [load.dinnerBy, 'Ăn tối xong trước khi vào lớp'],
+      load.dinnerAfter && load.dinnerAfter !== load.lastEnd && [load.dinnerAfter, 'Ăn tối trong giờ nghỉ giữa hai lớp'],
+      load.late && [load.lastEnd, load.dinnerAfter === load.lastEnd ? 'Tan lớp, ăn nhẹ, hạ nhịp 10 phút' : 'Tan lớp, hạ nhịp 10 phút, chưa mở tin nhắn'],
       load.late && [window.Aura.Storage.get('wellnessSettings').bedtime || '23:00', 'Lên giường, bài chấm để sáng mai']
     ].filter(Boolean).sort((a, b) => a[0].localeCompare(b[0]));
     if (!steps.length) return '';
@@ -445,7 +446,7 @@ window.Aura.Views.Teach = (function () {
     `, (v) => {
       const names = v.names.split('\n').map((x) => x.replace(/^\s*\d+[.)]\s*/, '').trim()).filter(Boolean);
       if (!names.length) return 'Nhập ít nhất một tên nhé';
-      return names.every((name) => T.save('students', { name, classId: v.classId })) ? '' : 'Chưa lưu được';
+      return T.addStudents(v.classId, names) ? '' : 'Chưa lưu được';
     });
   }
 
